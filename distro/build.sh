@@ -86,7 +86,17 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     fi
 
     apt-get update
-    apt-get install -y \$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
+    PKGS=\$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
+    # Capture the install output: if dpkg/apt aborts (exit 100) we surface the
+    # real error as a GitHub annotation (::error::) so it is visible even when
+    # the raw job log is not accessible.
+    rc=0
+    apt-get install -y \$PKGS > /tmp/apt-base.log 2>&1 || rc=\$?
+    if [ \"\$rc\" -ne 0 ]; then
+        echo \"::error::apt base.list install FAILED (rc=\$rc)\"
+        tail -n 12 /tmp/apt-base.log | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+        exit \"\$rc\"
+    fi
     apt-get install -y squashfs-tools live-boot live-config
     apt-get clean
     rm -rf /var/lib/apt/lists/*
