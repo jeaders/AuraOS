@@ -1402,64 +1402,6 @@ class AuraOSApp {
         });
     }
 
-    // ===== Notepad App =====
-    getNotepadContent(windowId) {
-        return `
-            <div class="notepad-toolbar">
-                <button class="notepad-btn" id="notepad-clear-${windowId}" onclick="app.clearNotepad('${windowId}')">🗑️ Svuota</button>
-                <span class="notepad-status" id="notepad-status-${windowId}">Pronto</span>
-            </div>
-            <textarea class="notepad-textarea" id="notepad-textarea-${windowId}" placeholder="Scrivi qui le tue note..."></textarea>
-            <div class="notepad-footer">
-                <span class="notepad-wordcount" id="notepad-wordcount-${windowId}">0 parole</span>
-            </div>
-        `;
-    }
-
-    initNotepad(windowId) {
-        const notes = localStorage.getItem('auraos_notes');
-        const textarea = document.getElementById(`notepad-textarea-${windowId}`);
-        const statusEl = document.getElementById(`notepad-status-${windowId}`);
-        const wordcountEl = document.getElementById(`notepad-wordcount-${windowId}`);
-        if (!textarea) return;
-        textarea.value = notes || '';
-        if (wordcountEl) this.updateNotepadWordCount(windowId);
-        let saveTimeout;
-        textarea.addEventListener('input', () => {
-            if (statusEl) statusEl.textContent = 'Non salvato...';
-            clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(() => {
-                localStorage.setItem('auraos_notes', textarea.value);
-                if (statusEl) statusEl.textContent = 'Salvato ✓';
-                this.playSound('success');
-            }, 800);
-            if (wordcountEl) this.updateNotepadWordCount(windowId);
-        });
-    }
-
-    updateNotepadWordCount(windowId) {
-        const textarea = document.getElementById(`notepad-textarea-${windowId}`);
-        const wordcountEl = document.getElementById(`notepad-wordcount-${windowId}`);
-        if (!textarea || !wordcountEl) return;
-        const text = textarea.value.trim();
-        const words = text ? text.split(/\s+/).length : 0;
-        wordcountEl.textContent = `${words} parola${words !== 1 ? 'e' : ''}`;
-    }
-
-    clearNotepad(windowId) {
-        const textarea = document.getElementById(`notepad-textarea-${windowId}`);
-        const statusEl = document.getElementById(`notepad-status-${windowId}`);
-        const wordcountEl = document.getElementById(`notepad-wordcount-${windowId}`);
-        if (!textarea) return;
-        if (confirm('Sei sicuro di voler svuotare il blocco note?')) {
-            textarea.value = '';
-            localStorage.removeItem('auraos_notes');
-            if (statusEl) statusEl.textContent = 'Pronto';
-            if (wordcountEl) wordcountEl.textContent = '0 parole';
-            this.playSound('success');
-        }
-    }
-
     // ===== Terminal App =====
     getTerminalContent(windowId) {
         return `

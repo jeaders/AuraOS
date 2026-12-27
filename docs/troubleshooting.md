@@ -21,11 +21,11 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 **Sintomi**: Schermata nera o vuota dopo il menu GRUB
 
 **Soluzioni**:
-1. Prova **Safe Mode** da GRUB
-2. Prova **Text Mode** da GRUB
-3. Modifica i parametri di boot in GRUB:
+1. Prova **AuraOS (Safe Mode - nomodeset)** da GRUB
+2. Prova **AuraOS (Text Mode)** da GRUB
+3. Modifica i parametri di boot in GRUB premendo `e` sulla voce:
    ```
-   linux /live/vmlinuz nomodeset
+   linux /live/vmlinuz boot=live nomodeset live-media-path=/live
    ```
 
 ### Kernel Panic
@@ -33,43 +33,44 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 **Sintomi**: Messaggio "Kernel panic" durante il boot
 
 **Soluzioni**:
-1. Verifica che l'ISO non sia corrotta
+1. Verifica che l'ISO non sia corrotta (ricontrolla il checksum)
 2. Prova a buildare l'ISO di nuovo
 3. Verifica i parametri di boot
 
 ## Problemi di Sistema
 
-### Desktop non si carica
+### Il desktop non si carica
 
 **Sintomi**: Schermata vuota dopo il login
 
 **Soluzioni**:
-1. Premi `Ctrl+Alt+F2` per aprire un terminale
-2. Riavvia il servizio:
+1. Premi `Ctrl+Alt+F2` per aprire un terminale testuale
+2. Riavvia il display manager:
    ```bash
-   sudo systemctl restart auraos
+   sudo systemctl restart lightdm
    ```
-3. Verifica che Chromium sia installato:
+3. Verifica che la sessione LXQt sia installata:
    ```bash
-   which chromium
+   which startlxqt
    ```
+4. Se hai schermo nero all'avvio grafico, riavvia con **Safe Mode (nomodeset)**
 
 ### Audio non funziona
 
 **Sintomi**: Nessun suono dal sistema
 
 **Soluzioni**:
-1. Verifica che il servizio audio sia attivo:
+1. Apri il mixer e verifica le uscite:
    ```bash
-   systemctl status alsa-state
+   pavucontrol-qt
    ```
-2. Riavvia il servizio audio:
-   ```bash
-   sudo alsa force-reload
-   ```
-3. Verifica i dispositivi audio:
+2. Verifica i dispositivi audio riconosciuti:
    ```bash
    aplay -l
+   ```
+3. Verifica che il server audio (PipeWire/PulseAudio) sia attivo:
+   ```bash
+   systemctl --user status pipewire
    ```
 
 ### Rete non funziona
@@ -101,13 +102,19 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 **Soluzioni**:
 1. Verifica che il modulo WiFi sia caricato:
    ```bash
-   lsmod | grep wifi
+   lspci -k | grep -iA3 network
    ```
-2. Installa firmware mancanti:
+2. Installa firmware mancanti (per Intel e per schede generiche):
    ```bash
    sudo apt install firmware-linux firmware-iwlwifi
    ```
-3. Riavvia il sistema
+3. **MacBook (Broadcom)**: AuraOS include `firmware-brcm80211` e `firmware-b43-installer`.
+   Se il WiFi non si attiva, prova:
+   ```bash
+   sudo apt install firmware-b43-installer
+   sudo modprobe -r b43 && sudo modprobe b43
+   ```
+4. Riavvia il sistema
 
 ### Bluetooth non funziona
 
@@ -138,6 +145,8 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
    ```bash
    xinput enable <id-touchpad>
    ```
+3. **MacBook**: il touchpad usa il driver `bcm5974`, incluso nel kernel Debian standard.
+   Se non risponde, verifica che i pacchetti `xserver-xorg-input-libinput` siano presenti.
 
 ### Schermo esterno non funziona
 
@@ -145,12 +154,13 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 
 **Soluzioni**:
 1. Verifica le connessioni fisiche
-2. Rileva displays:
+2. Configura gli schermi con lo strumento LXQt:
+   ```bash
+   lxqt-config-monitor
+   ```
+3. In alternativa da terminale:
    ```bash
    xrandr --auto
-   ```
-3. Configura manualmente:
-   ```bash
    xrandr --output HDMI-1 --auto --right-of eDP-1
    ```
 
@@ -164,7 +174,8 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
    sudo apt install cups
    sudo systemctl enable --now cups
    ```
-2. Aggiungi la stampante nelle impostazioni di sistema
+2. Aggiungi la stampante dalla pagina http://localhost:631 oppure dalle
+   impostazioni di stampa
 
 ## Problemi di Prestazioni
 
@@ -177,28 +188,35 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
    ```bash
    top
    ```
+   (oppure apri **Qps**, il monitor di processi di LXQt)
 2. Verifica l'uso della memoria:
    ```bash
    free -h
    ```
-3. Disabilita effetti grafici in Impostazioni
+3. Disabilita compositor ed effetti in **Centro di controllo LXQt → Aspetto**
 4. Chiudi app non necessarie
-5. Aumenta la swap se necessario
+5. Aumenta la swap o attiva **zram** (vedi sotto)
+
+### Attivare la swap compressa (zram)
+
+Utile sui PC con 2 GB di RAM:
+
+```bash
+sudo apt install zram-tools
+```
 
 ### Grafica lenta
 
 **Sintomi**: Animazioni a scatti, interfaccia lenta
 
 **Soluzioni**:
-1. Installa driver grafici proprietari:
+1. Disabilita il compositor in **Centro di controllo LXQt → Aspetto**
+2. Verifica il driver grafico in uso:
    ```bash
-   sudo apt install nvidia-driver  # Per NVIDIA
-   sudo apt install xserver-xorg-video-amdgpu  # Per AMD
+   lspci -k | grep -iA3 vga
    ```
-2. Disabilita compositing:
-   ```bash
-   xcompmgr -c
-   ```
+3. Su schede NVIDIA vecchie, se la grafica è instabile, avvia con **nomodeset**
+   (driver `nouveau`).
 
 ## Problemi di Spazio
 
@@ -211,10 +229,10 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
    ```bash
    df -h
    ```
-2. Pulisci la cache:
+2. Pulisci la cache dei pacchetti e dei file temporanei:
    ```bash
    sudo apt clean
-   sudo rm -rf ~/.cache/*
+   rm -rf ~/.cache/*
    ```
 3. Rimuovi pacchetti non necessari:
    ```bash
@@ -227,59 +245,56 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 
 **Soluzioni**:
 1. Aumenta la dimensione della swap
-2. Aggiungi più RAM
+2. Attiva zram per una swap compressa più efficiente
 3. Chiudi applicazioni che usano molta memoria
 
 ## Problemi di Installazione
 
 ### Installazione si blocca
 
-**Sintomi**: L'installatore si blocca a una certa percentuale
+**Sintomi**: L'installatore (Calamares) si blocca a una certa percentuale
 
 **Soluzioni**:
 1. Verifica che l'ISO non sia corrotta
 2. Verifica che il disco sia funzionante
 3. Prova installazione da USB 2.0 invece che 3.0
-4. Prova partizionamento manuale
+4. Prova partizionamento manuale nella procedura di Calamares
 
-### GRUB non rileva Windows
+### GRUB non rileva Windows (dual boot)
 
-**Sintomi**: Dopo installazione dual boot, Windows non appare nel menu GRUB
+**Sintomi**: Dopo l'installazione in dual boot, Windows non appare nel menu GRUB
 
 **Soluzioni**:
-1. Monta la partizione Windows:
+1. Assicurati che `os-prober` sia installato (incluso in AuraOS)
+2. Monta la partizione Windows:
    ```bash
    sudo mount /dev/sda2 /mnt
    ```
-2. Aggiorna GRUB:
+3. Aggiorna GRUB:
    ```bash
    sudo update-grub
    ```
 
 ## Reset e Ripristino
 
-### Ripristina Impostazioni
+### Ripristina la sessione LXQt
 
-Per ripristinare le impostazioni di fabbrica:
+Per ripristinare le impostazioni del desktop ai valori predefiniti:
+
 ```bash
-rm -rf ~/.config/auraos
-rm -rf ~/.cache/auraos
-rm -rf ~/.local/share/auraos
+mv ~/.config/lxqt ~/.config/lxqt.bak
 ```
+
+Poi esci e rientra: al prossimo login LXQt ricrea i file di configurazione.
 
 ### Reinstallazione
 
-Per reinstallare AuraOS senza perdere dati:
-1. Avvia da USB
-2. Scegli "Reinstall AuraOS"
-3. Seleziona "Preserve data"
+Per reinstallare AuraOS:
 
-### Rescue Mode
-
-Se il sistema non si avvia:
-1. Avvia da USB
-2. Scegli "Rescue Mode"
-3. Segui le istruzioni per riparare il sistema
+1. Avvia dalla USB live di AuraOS
+2. Lancia **Calamares** (parte automaticamente dal desktop live)
+3. In fase di partizionamento puoi scegliere il partizionamento manuale per
+   preservare la partizione `/home` e reinstallare solo il sistema
 
 ## Ottenere Aiuto
 

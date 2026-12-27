@@ -1,0 +1,12 @@
+PRETTY_NAME="AuraOS 1.0"
+NAME="AuraOS"
+VERSION_ID="1.0"
+VERSION="1.0"
+VERSION_CODENAME=trixie
+ID=auraos
+ID_LIKE=debian
+ANSI_COLOR="38;5;99"
+HOME_URL="https://github.com/jeaders/AuraOS"
+SUPPORT_URL="https://github.com/jeaders/AuraOS/issues"
+BUG_REPORT_URL="https://github.com/jeaders/AuraOS/issues"
+DEBIAN_CODENAME=trixie

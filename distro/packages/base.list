@@ -1,106 +1,22 @@
-# AuraOS base packages for real distro
-# Lightweight but functional for old PCs and modern x86_64 hardware
+# AuraOS base packages - Debian 13 "trixie" (amd64)
+# Target: 64-bit PCs (Core 2 Duo and newer), low-RAM systems, MacBook late 2008.
+# Each line is passed to "apt-get install", so use full-line comments only.
 
-# Base system
-debootstrap
+# --- Base system ---
 systemd
 systemd-sysv
 dbus
+plymouth
+plymouth-themes
 linux-image-amd64
 linux-headers-amd64
 grub-pc
 grub-efi-amd64
+os-prober
 xorg
+xserver-xorg-input-libinput
 lightdm
-
-# Desktop
-xfce4
-xfce4-goodies
-xfce4-terminal
-thunar
-thunar-archive-plugin
-thunar-media-tags-plugin
-xfce4-notifyd
-xfce4-pulseaudio-plugin
-xfce4-screensaver
-xfce4-power-manager
-xfce4-settings
-xfce4-panel
-xfce4-whiskermenu-plugin
-
-# Internet
-chromium
-firefox-esr
-network-manager
-network-manager-gnome
-wget
-curl
-transmission-gtk
-
-# Office
-libreoffice-writer
-libreoffice-calc
-libreoffice-impress
-evince
-eog
-gnome-screenshot
-
-# Graphics
-gimp
-inkscape
-imagemagick
-
-# Video/Audio
-ffmpeg
-vlc
-mpv
-audacity
-
-# Development
-git
-vim
-nano
-htop
-neofetch
-python3
-python3-pip
-
-# Utilities
-gparted
-gnome-disk-utility
-hardinfo
-lshw
-pciutils
-usbutils
-smartmontools
-ncdu
-rclone
-deja-dup
-
-# Drivers: generic old and modern x86_64 hardware
-firmware-linux
-firmware-linux-nonfree
-firmware-misc-nonfree
-intel-microcode
-mesa-va-drivers
-mesa-vdpau-drivers
-va-driver-all
-i965-va-driver
-xserver-xorg-video-intel
-xserver-xorg-video-ati
-xserver-xorg-video-radeon
-xserver-xorg-video-nouveau
-xserver-xorg-video-fbdev
-xserver-xorg-video-vesa
-xbacklight
-brightnessctl
-tlp
-tlp-rdw
-thermald
-firmware-b43-installer
-broadcom-sta-dkms
-
-# System
+lightdm-gtk-greeter
 sudo
 passwd
 netbase
@@ -110,26 +26,96 @@ ca-certificates
 gnupg
 apt-transport-https
 software-properties-common
+apt-utils
 pkg-config
 build-essential
+
+# --- Desktop environment: LXQt (lightweight) ---
+lxqt
+qterminal
+pcmanfm-qt
+featherpad
+lximage-qt
+lxqt-archiver
+qps
+pavucontrol-qt
+screengrab
+
+# --- Installer ---
+calamares
+calamares-settings-debian
+
+# --- Internet ---
+firefox-esr
+network-manager
+nm-tray
+wget
+curl
+
+# --- Office ---
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+qpdfview
+
+# --- Graphics ---
+gimp
+inkscape
+imagemagick
+
+# --- Video / Audio ---
+ffmpeg
+vlc
+mpv
+audacity
+
+# --- Development ---
+git
+vim
+nano
+htop
+neofetch
+python3
+python3-pip
+
+# --- Utilities ---
+gparted
+synaptic
+hardinfo
+lshw
+pciutils
+usbutils
+smartmontools
+ncdu
+rclone
+
+# --- Live boot ---
 live-boot
 live-config
 
-# App store infrastructure
-apt-xapian-index
-synaptic
-gnome-software
-appstream
-appstream-util
-fwupd
+# --- Firmware: generic, old hardware and Apple/Broadcom ---
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-brcm80211
+firmware-b43-installer
+intel-microcode
+amd64-microcode
 
-# Geolocation and weather
-geoclue-2.0
-geocode-glib
-libgweather-4-0
-libgweather-common
-gir1.2-gweather-4.0
-gnome-weather
-weather-util
-python3-geopy
-python3-requests
+# --- Graphics drivers (Intel / AMD / NVIDIA / generic) ---
+mesa-va-drivers
+mesa-vdpau-drivers
+va-driver-all
+xserver-xorg-video-intel
+xserver-xorg-video-ati
+xserver-xorg-video-radeon
+xserver-xorg-video-nouveau
+xserver-xorg-video-fbdev
+xserver-xorg-video-vesa
+
+# --- Laptops: backlight, power and thermal management ---
+xbacklight
+brightnessctl
+tlp
+tlp-rdw
+thermald

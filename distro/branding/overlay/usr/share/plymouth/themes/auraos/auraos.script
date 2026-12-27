@@ -1,0 +1,10 @@
+# AuraOS Plymouth theme (minimal, robust: background + centered logo).
+
+Window.SetBackgroundTopColor(0.04, 0.05, 0.15);
+Window.SetBackgroundBottomColor(0.10, 0.06, 0.25);
+
+logo_image = Image("logo.png");
+logo_sprite = Sprite(logo_image);
+logo_sprite.SetX(Window.GetWidth() / 2 - logo_image.GetWidth() / 2);
+logo_sprite.SetY(Window.GetHeight() / 2 - logo_image.GetHeight() / 2 - 40);
+logo_sprite.SetZ(10);

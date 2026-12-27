@@ -1,74 +1,70 @@
 # AuraOS - Release Notes
 
-## Version 1.0.0 - "First Light" (2026-09-21)
+## Version 1.0 - "First Light"
 
-AuraOS è una distribuzione Linux educativa che combina la potenza di Debian con un'interfaccia desktop moderna e intuitiva, perfetta per l'apprendimento e l'uso quotidiano.
+**AuraOS** è una distribuzione Linux leggera e moderna basata su **Debian 13 "trixie" (64-bit)** con desktop **LXQt**. È pensata per ridare vita a computer non più supportati dai sistemi operativi moderni: vecchi PC a 64-bit, macchine a bassa RAM e Mac con EFI Apple.
 
-### Caratteristiche Principali
+### Caratteristiche principali
 
-**Sistema Operativo**
-- Kernel Linux 6.1 personalizzato con branding AuraOS
-- GRUB 2 con tema personalizzato scuro
-- Debian Bookworm come base stabile
-- systemd per la gestione dei servizi
-- LightDM con autologin per accesso diretto
+**Sistema operativo**
+- Base **Debian 13 "trixie"** (stabile e sicura)
+- **Kernel Linux 6.x** con supporto hardware legacy e moderno
+- **GRUB 2** con ISO ibrida **BIOS + UEFI** e voci *Normale / Safe Mode / Text Mode*
+- **LXQt** come ambiente desktop (leggero e veloce)
+- **systemd** + **LightDM** con autologin nella sessione live
 
-**Desktop Environment**
-- Interfaccia web moderna (HTML5/CSS3/JavaScript)
-- Avvio automatico in modalità kiosk con Chromium
-- Design ispirato a GNOME e Zorin OS
-- Supporto PWA per installazione come app
+**Installazione**
+- **Calamares**, l'installer grafico standard
+- Partizionamento automatico o manuale
+- Voce e icona **"Installa AuraOS"** disponibili sia nel menu sia sul desktop live
 
-**Applicazioni**
-- **File Manager**: Gestione file con vista griglia e lista
-- **Terminale**: Emulatore terminale con comandi base
-- **Browser**: Navigazione web con Chromium
-- **Tutor AI**: Assistente educativo in italiano
-- **Galleria**: Visualizzatore di immagini
-- **Musica**: Player audio con playlist
-- **Calcolatrice**: Calcolatrice scientifica
-- **Blocco Note**: Editor di testo semplice
-- **Impostazioni**: Personalizzazione tema, dock, font
-- **Guida**: Documentazione interattiva
-- **Giochi**: Giochi educativi
-- **Task Manager**: Monitoraggio processi
+**Identità visiva (branding)**
+- **Logo e sfondo** AuraOS (gradiente blu → viola) su desktop, login e installer
+- **GRUB, LightDM, Calamares e Plymouth** personalizzati con il brand AuraOS
+- **`/etc/os-release`** identifica il sistema come *AuraOS 1.0*
 
-**Sicurezza e Privacy**
-- Login con password opzionale
-- Modalità bambino con filtri
-- Controlli parentali
-- Privacy mode
+**Software preinstallato**
+- **Desktop:** LXQt (QTerminal, PCManFM-Qt, FeatherPad, Screengrab, qps)
+- **Internet:** Firefox ESR, NetworkManager
+- **Office:** LibreOffice (Writer, Calc, Impress), qpdfview, LXImage-Qt
+- **Grafica:** GIMP, Inkscape, ImageMagick
+- **Video/Audio:** VLC, MPV, Audacity, FFmpeg
+- **Sviluppo:** Git, Vim, Nano, Python 3 + pip, GCC/G++
+- **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 
-**Personalizzazione**
-- Temi chiaro/scuro/auto
-- Sfondi animati (aurora, oceano, matrix)
-- Posizione dock (basso/sinistra/destra)
-- Dimensione caratteri regolabile
-- Effetti sonori
+**Compatibilità hardware**
+- **GPU Intel / AMD / NVIDIA**: driver open source (mesa, intel, radeon, nouveau) + fallback VESA/fbdev
+- **WiFi Broadcom / Apple**: firmware `brcm80211` e `b43`
+- **Batteria e ventole**: `tlp` e `thermald`
+- **RAM**: da 2 GB in su (4 GB consigliati)
 
-### Requisiti di Sistema
+### Requisiti di sistema
 
-- **CPU**: x86_64 (Intel o AMD)
-- **RAM**: 2GB minimo, 4GB raccomandato
-- **Disco**: 8GB minimo, 16GB raccomandato
-- **Video**: Supporto accelerazione grafica
-- **Audio**: Scheda audio compatibile ALSA
+| | Minimi | Consigliati |
+|---|---|---|
+| CPU | x86_64 (64-bit obbligatorio) | Intel Core 2 Duo o superiore |
+| RAM | 2 GB | 4 GB o più |
+| Disco | 16 GB | SSD 32 GB+ |
+| Firmware | BIOS o UEFI | UEFI |
+
+> **Nota:** Debian 13 non supporta più l'installazione su CPU a 32-bit (i386). Serve una CPU **a 64-bit**.
 
 ### Installazione
 
-1. Scarica l'ISO da GitHub Releases
-2. Verifica il checksum SHA256
-3. Crea una USB avviabile:
+1. Scarica l'ISO da GitHub Releases e verifica il checksum SHA256.
+2. Scrivi l'ISO su una USB:
    ```bash
-   sudo dd if=AuraOS-1.0.iso of=/dev/sdX bs=4M status=progress && sync
+   sudo dd if=AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
    ```
-4. Avvia da USB e segui le istruzioni
+3. Avvia dal supporto (su Mac tieni premuto `Option`/⌥), scegli **AuraOS** nel menu GRUB.
+4. Sulla scrivania live avvia **"Installa AuraOS"** (Calamares) e segui la procedura.
+5. Riavvia e rimuovi la USB.
 
 ### Known Issues
 
-- Il supporto WiFi richiede configurazione manuale in alcuni hardware
-- L'audio potrebbe non funzionare su alcune macchine virtuali
-- Le prestazioni dipendono dall'hardware sottostante
+- Su **Mac** conviene usare la voce **"AuraOS (Safe Mode - nomodeset)"** se la grafica non parte correttamente.
+- Su **2 GB di RAM** conviene usare Firefox con poche schede aperte: il browser è il programma più pesante.
+- Il supporto WiFi su alcuni hardware Broadcom/Apple può richiedere il firmware non-free incluso nell'ISO.
 
 ### Supporto
 
@@ -78,10 +74,8 @@ AuraOS è una distribuzione Linux educativa che combina la potenza di Debian con
 
 ### Credits
 
-AuraOS è stato creato da Alex Mirici e rilasciato come software open source sotto licenza MIT.
-
-Ispirato da: Zorin OS, GNOME, Elementary OS, e altri progetti open source.
+AuraOS è rilasciato come software open source sotto licenza MIT.
 
 ---
 
-**Nota**: Questa è la prima release pubblica di AuraOS. Si tratta di un progetto educativo e in fase di sviluppo attivo. Per favore, riporta eventuali bug o problemi.
+**Nota:** Questa è la prima release pubblica di AuraOS. Il progetto è in fase di sviluppo attivo: riporta eventuali bug o problemi.

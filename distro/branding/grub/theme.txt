@@ -1,0 +1,20 @@
+# AuraOS GRUB theme (colors + background, no external pixmaps).
+# The font name below matches /usr/share/grub/unicode.pf2.
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#0A0E27"
+
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+    left = 15%
+    top = 30%
+    width = 70%
+    height = 45%
+    item_font = "Unifont Regular 16"
+    item_color = "#C8C8DC"
+    selected_item_color = "#FFFFFF"
+    item_height = 40
+    item_spacing = 10
+}

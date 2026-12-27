@@ -13,10 +13,7 @@
     "dist": "electron-builder --publish=never",
     "postinstall": "electron-builder install-app-deps",
     "make": "make build",
-    "kernel": "make kernel",
-    "iso": "make iso",
-    "package": "make package",
-    "validate": "make validate",
+    "validate": "make validate-all",
     "test": "make test"
   },
   "author": "Alex Mirici",

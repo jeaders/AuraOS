@@ -1,74 +1,86 @@
-.PHONY: help clean build kernel rootfs iso initramfs package test install-deps validate
+.PHONY: help build test test-no-kvm test-install test-boot-installed test-uefi test-install-uefi test-boot-installed-uefi validate validate-desktop validate-all clean
 
-VERSION = 1.0.0
-ISO = AuraOS-$(VERSION).iso
-DEB = AuraOS-$(VERSION).deb
+VERSION   = 1.0-amd64
+ISO       = distro/AuraOS-$(VERSION).iso
 
 help:
 	@echo "AuraOS Build System"
 	@echo ""
 	@echo "Targets:"
-	@echo "  build        - Build complete ISO (default)"
-	@echo "  kernel       - Build kernel only"
-	@echo "  initramfs    - Build initramfs only"
-	@echo "  rootfs       - Build root filesystem only"
-	@echo "  iso          - Build ISO only"
-	@echo "  package      - Create .deb package"
-	@echo "  test         - Test ISO in QEMU"
-	@echo "  validate     - Validate all files"
-	@echo "  install-deps - Install build dependencies"
-	@echo "  clean        - Clean build artifacts"
-	@echo "  help         - Show this help"
+	@echo "  build             - Build the AuraOS ISO (requires root)"
+	@echo "  test              - Boot the live ISO in QEMU (auto accel)"
+	@echo "  test-no-kvm       - Boot the live ISO in QEMU (software emulation)"
+	@echo "  test-install      - Boot the ISO + a blank disk to test the installer"
+	@echo "  test-boot-installed - Boot the installed test disk"
+	@echo "  test-uefi         - Boot the live ISO in QEMU (UEFI/OVMF)"
+	@echo "  test-install-uefi - Test the installer in UEFI mode"
+	@echo "  test-boot-installed-uefi - Boot the installed disk in UEFI mode"
+	@echo "  validate          - Validate the distro build files"
+	@echo "  validate-desktop  - Validate the web desktop product files"
+	@echo "  validate-all      - Run all validations"
+	@echo "  clean             - Remove build artifacts"
 	@echo ""
 	@echo "Examples:"
-	@echo "  make build              # Build complete ISO"
-	@echo "  make test               # Test ISO in QEMU"
-	@echo "  make validate           # Validate files"
+	@echo "  make build            # Build distro/AuraOS-$(VERSION).iso"
+	@echo "  make test             # Boot it in QEMU"
 
-build: kernel initramfs rootfs iso
-
-kernel:
-	bash scripts/build-kernel.sh
-
-initramfs:
-	bash scripts/build-initramfs.sh
-
-rootfs:
-	bash scripts/build-rootfs.sh
-
-iso:
-	bash scripts/build-iso.sh
-
-package:
-	bash scripts/build-package.sh
+build:
+	cd distro && sudo ./build.sh
 
 test:
-	qemu-system-x86_64 -cdrom $(ISO) -m 2G -enable-kvm
+	tools/qemu-smoke.sh $(ISO)
 
 test-no-kvm:
-	qemu-system-x86_64 -cdrom $(ISO) -m 2G
+	QEMU_ACCEL=tcg tools/qemu-smoke.sh $(ISO)
+
+test-install:
+	tools/qemu-smoke.sh --install
+
+test-boot-installed:
+	tools/qemu-smoke.sh --boot-installed
+
+test-uefi:
+	tools/qemu-smoke.sh --uefi
+
+test-install-uefi:
+	tools/qemu-smoke.sh --install --uefi
+
+test-boot-installed-uefi:
+	tools/qemu-smoke.sh --boot-installed --uefi
 
 validate:
-	@echo "Validating files..."
-	@node --check desktop/js/app.js && echo "desktop/js/app.js OK" || echo "desktop/js/app.js ERROR"
-	@node --check main.js && echo "main.js OK" || echo "main.js ERROR"
-	@node --check preload.js && echo "preload.js OK" || echo "preload.js ERROR"
-	@python3 -c "import json; json.load(open('package.json')); print('package.json OK')"
-	@python3 -c "import json; json.load(open('desktop/manifest.json')); print('manifest.json OK')"
-	@bash -n scripts/build-all.sh && echo "scripts OK" || echo "scripts ERROR"
-	@test -f kernel/config && echo "kernel config OK" || echo "kernel config MISSING"
-	@test -f boot/grub/grub.cfg && echo "grub config OK" || echo "grub config MISSING"
-	@test -f rootfs/etc/passwd && echo "rootfs passwd OK" || echo "rootfs passwd MISSING"
+	@echo "Validating distro files..."
+	@bash -n distro/build.sh && echo "distro/build.sh OK"
+	@bash -n distro/scripts/live.sh && echo "distro/scripts/live.sh OK"
+	@bash -n distro/scripts/post-install.sh && echo "distro/scripts/post-install.sh OK"
+	@bash -n tools/qemu-smoke.sh && echo "tools/qemu-smoke.sh OK"
+	@bash -n tools/write-usb.sh && echo "tools/write-usb.sh OK"
+	@test -f distro/debian/etc/apt/sources.list && echo "sources.list OK"
+	@test -f distro/debian/etc/lightdm/lightdm.conf && echo "lightdm.conf OK"
+	@test -f distro/packages/base.list && echo "base.list OK"
+	@test -f distro/boot/grub/grub.cfg && echo "grub.cfg OK"
+	@grep -q '^calamares$$' distro/packages/base.list && echo "calamares OK"
+	@test -f distro/branding/logo.png && echo "branding logo OK"
+	@test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
+	@test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
+	@test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
+	@test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+	@test -f docs/banner.png && echo "banner OK"
 
-install-deps:
-	bash scripts/setup-dev.sh
+validate-desktop:
+	@echo "Validating web desktop product..."
+	@node --check desktop/js/app.js && echo "desktop/js/app.js OK"
+	@node --check desktop/js/ai/tutor.js && echo "desktop/js/ai/tutor.js OK"
+	@node --check main.js && echo "main.js OK"
+	@node --check preload.js && echo "preload.js OK"
+	@python3 -c "import json; json.load(open('package.json')); print('package.json OK')"
+	@python3 -c "import json; json.load(open('desktop/manifest.json')); print('desktop/manifest.json OK')"
+
+validate-all: validate validate-desktop
 
 clean:
-	rm -rf kernel/build iso/build rootfs/build
-	rm -f $(ISO) $(ISO).sha256 $(DEB)
-	rm -rf package-deb
-	rm -rf *.iso *.iso.sha256 *.deb
+	rm -f distro/*.iso distro/*.iso.sha256
+	rm -rf dist
 	find . -name "*.log" -delete
-	find . -name "*~" -delete
 
 .DEFAULT_GOAL := help

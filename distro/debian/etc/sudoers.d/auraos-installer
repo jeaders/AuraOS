@@ -1,0 +1,2 @@
+# Allow the live user to launch the installer without a password prompt.
+auraos ALL=(root) NOPASSWD: /usr/bin/calamares

@@ -22,7 +22,7 @@ function createWindow() {
     show: false,
   });
 
-  const startUrl = process.env.ELECTRON_START_URL || `file://${path.join(__dirname, 'index.html')}`;
+  const startUrl = process.env.ELECTRON_START_URL || `file://${path.join(__dirname, 'desktop', 'index.html')}`;
   mainWindow.loadURL(startUrl);
 
   mainWindow.once('ready-to-show', () => {

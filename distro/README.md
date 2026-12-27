@@ -1,102 +1,97 @@
 # AuraOS Real Distro
 
-**AuraOS** è una distribuzione Linux reale, leggera e moderna, basata su Debian Bookworm. È progettata per:
-- **Vecchi PC** non adatti a sistemi operativi moderni
-- **Computer con problemi** con OS recenti
-- **Sistemi a bassa RAM**
+**AuraOS** è una distribuzione Linux reale, leggera e moderna, basata su **Debian 13 "trixie"**. È progettata per:
+
+- **Vecchi PC a 64-bit** non più adatti ai sistemi operativi moderni
+- **Computer con problemi** con OS recenti (es. Windows 10/11)
+- **Sistemi a bassa RAM** (2 GB in su)
+- **MacBook late 2008** e MAC 64-bit con EFI Apple
 - **Hardware x86_64** generico Intel/AMD
+
+> Nota importanti sull'hardware:
+> - Serve una CPU **a 64-bit** (Core 2 Duo, Athlon 64 o successivi). Debian 13 non supporta più l'installazione su CPU a 32-bit.
+> - Su **Mac** conviene usare la voce **"AuraOS (Safe Mode - nomodeset)"** se la grafica non parte correttamente.
+> - Su **2 GB di RAM** conviene usare Firefox e tenere poche schede aperte: il browser è il programma più pesante.
 
 ## Caratteristiche
 
 ### Sistema Operativo Reale
-- **Debian Bookworm** base (stabile e sicura)
+- **Debian 13 "trixie"** base (stabile e sicura)
 - **Kernel Linux 6.x** con supporto per hardware legacy e moderno
-- **GRUB 2** con ISO ibrida BIOS+UEFI
-- **XFCE 4** desktop environment (leggero e veloce)
+- **GRUB 2** con ISO ibrida BIOS+UEFI e voci Normale / Safe Mode / Text Mode
+- **LXQt** desktop environment (leggero e veloce)
 - **systemd** init system
 - **LightDM** display manager con autologin
 
+### Installazione
+- Con **Calamares**, l'installer grafico standard usato da molte distribuzioni
+- Partizionamento automatico o manuale
+- Voce/icona **"Installa AuraOS"** disponibile sia nel menu che sul desktop live
+
 ### Compatibilità Hardware
-- **GPU Intel/AMD/NVIDIA**: supporto base con driver open source
-- **Hardware legacy**: BIOS e UEFI, GPU più vecchie, audio integrato
-- **RAM**: Ottimizzato per funzionare con 2GB minimo, 8GB raccomandato
+- **GPU Intel / AMD / NVIDIA**: driver open source (mesa, intel, radeon, nouveau) + fallback VESA/fbdev
+- **WiFi Broadcom / Apple**: firmware `bcm80211` e `b43`
+- **Batteria / ventole**: `tlp` e `thermald`
+- **RAM**: funziona da 2 GB; 4 GB consigliati
 
-### Software Preinstallato
+### Software preinstallato
 
-**Internet:**
-- Chromium (browser primario)
-- Firefox ESR
-- Transmission (torrent)
+**Desktop:** LXQt (QTerminal, PCManFM-Qt, FeatherPad, Screengrab, qps)
 
-**Office:**
-- LibreOffice (Writer, Calc, Impress)
-- Evince (PDF viewer)
-- Image viewer
+**Internet:** Firefox ESR, Network Manager
 
-**Graphics:**
-- GIMP (image editor)
-- Inkscape (vector graphics)
-- ImageMagick
+**Office:** LibreOffice (Writer, Calc, Impress), qpdfview, LXImage-Qt
 
-**Video/Audio:**
-- VLC (media player)
-- MPV
-- Audacity (audio editor)
-- FFmpeg
+**Grafica:** GIMP, Inkscape, ImageMagick
 
-**Development:**
-- Git
-- Vim, Nano
-- Python 3, pip
-- GCC/G++
+**Video/Audio:** VLC, MPV, Audacity, FFmpeg
 
-**Utilities:**
-- GParted (partition editor)
-- Disk utility
-- System monitor
-- Thunar (file manager)
-- Hardinfo
+**Sviluppo:** Git, Vim, Nano, Python 3 + pip, GCC/G++
 
-**Drivers e firmware:**
-- `firmware-linux` / `firmware-linux-nonfree` - firmware generico
-- `firmware-misc-nonfree` - firmware aggiuntivo
-- `intel-microcode` - CPU microcode
-- `mesa-va-drivers` / `mesa-vdpau-drivers` - accelerazione video
-- Driver X.Org per Intel, AMD, NVIDIA, VESA, fbdev
-- `tlp` - risparmio energetico su laptop
-- `firmware-b43-installer` / `broadcom-sta-dkms` - WiFi Broadcom
+**Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 
-### AuraOS Desktop Overlay
-- **Chromium kiosk mode** con interfaccia web moderna
-- **Glassmorphism design** con animazioni fluide
-- **App Store** con 42+ applicazioni
-- **Terminale** con tab e AI assist
-- **Workspace switcher** visuale
-- **Widget desktop** interattivi (meteo, sistema, orologio)
-- **Centro notifiche** moderno
-- **Quick Settings** panel
+### Driver e firmware
+- `firmware-linux` / `firmware-linux-nonfree` / `firmware-misc-nonfree`
+- `firmware-brcm80211` / `firmware-b43-installer` (WiFi Broadcom e Apple)
+- `intel-microcode` / `amd64-microcode`
+- `mesa-va-drivers` / `mesa-vdpau-drivers` / `va-driver-all`
+- Driver X.Org per Intel, AMD, NVIDIA (nouveau), VESA, fbdev
+- `tlp` / `tlp-rdw` / `thermald` per laptop e vecchi PC
+
+## Branding
+
+Tutti gli asset del brand sono in `distro/branding/` e vengono applicati dalla build:
+
+- **Logo** `logo.svg` (vettoriale) + `logo.png` — login, installer e impostazioni
+- **Sfondo** `wallpaper.png` — desktop (LXQt/PCManFM-Qt) e login (LightDM)
+- **GRUB** `grub-background.png` + `grub/theme.txt` — menu di avvio della ISO
+- **Calamares** `calamares/` — logo, benvenuto e slide dell'installer
+- **Plymouth** `plymouth/` — splash di avvio
+- **`overlay/`** — file applicati al rootfs **dopo** l'installazione dei pacchetti, così
+  il brand AuraOS prevale sui valori predefiniti di Debian: `os-release`, greeter
+  LightDM, branding Calamares (`/etc/calamares/branding/debian/`), tema Plymouth e
+  sfondo desktop di default (`/etc/skel`).
+
+Stile: gradiente **blu → viola** (#2563EB → #7C3AED) con marchio "A" arrotondato.
 
 ## Requisiti
 
 ### Minimi
-- CPU: x86_64 (Intel o AMD)
-- RAM: 2GB minimo, 4GB raccomandato
-- Disco: 16GB minimo, 32GB raccomandato
+- CPU: x86_64 (Intel/AMD) — 64-bit obbligatorio
+- RAM: 2 GB
+- Disco: 16 GB
 - BIOS o UEFI
 
 ### Consigliati
 - CPU: Intel Core 2 Duo o superiore
-- RAM: 4GB o più
-- Disco: SSD 32GB+
-- GPU: Intel HD 3000 / AMD Radeon / NVIDIA / generiche (con driver open source)
+- RAM: 4 GB o più
+- Disco: SSD 32 GB+
+- GPU: Intel HD, AMD Radeon, NVIDIA (driver open source)
 
-## Download
+## Download e verifica
 
 ```bash
-# Scarica l'ISO
 wget https://github.com/jeaders/AuraOS/releases/download/v1.0/AuraOS-1.0-amd64.iso
-
-# Verifica checksum
 sha256sum -c AuraOS-1.0-amd64.iso.sha256
 ```
 
@@ -104,31 +99,22 @@ sha256sum -c AuraOS-1.0-amd64.iso.sha256
 
 ### Da USB
 
-1. Crea USB avviabile:
+1. Crea la USB avviabile:
    ```bash
    sudo dd if=AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
    ```
-
-2. Boot da USB:
-   - **Mac**: Tieni premuto `Option` all'avvio, seleziona USB
-   - **PC**: Entra nel BIOS/UEFI (F2, F12, Canc), seleziona boot da USB
-
-3. Scegli "Installa AuraOS" dal menu GRUB
-
-4. Segui l'installer guidato:
-   - Seleziona disco di destinazione
-   - Partiziona automaticamente (GPT + ext4)
-   - Crea utente `auraos`
-   - Attendi installazione (~10-20 minuti)
-
-5. Riavvia e rimuovi USB
+2. Avvia dal supporto:
+   - **Mac**: tieni premuto `Option` (⌥) all'avvio e seleziona la USB
+   - **PC**: entra nel BIOS/UEFI (F2, F12, Canc) e seleziona l'avvio da USB
+3. Nel menu GRUB scegli **AuraOS** (o **Safe Mode** se la grafica non parte)
+4. Sulla scrivania live avvia **"Installa AuraOS"** (Calamares) e segui la procedura
+5. Riavvia e rimuovi la USB
 
 ## Build da Sorgente
 
 ### Prerequisiti
 
 ```bash
-# Su Debian/Ubuntu
 sudo apt-get install -y \
     debootstrap \
     squashfs-tools \
@@ -136,17 +122,18 @@ sudo apt-get install -y \
     grub-pc-bin \
     grub-efi-amd64-bin \
     xorriso \
+    syslinux-utils \
     qemu-system-x86 \
     qemu-utils \
     dosfstools \
-    parted
+    parted \
+    mtools
 ```
 
 ### Build
 
 ```bash
 cd distro
-chmod +x build.sh
 sudo ./build.sh
 ```
 
@@ -163,56 +150,37 @@ Su macOS (senza KVM):
 qemu-system-x86_64 -cdrom AuraOS-1.0-amd64.iso -m 2G
 ```
 
-## Configurazione Post-Installazione
+## Configurazione post-installazione
 
 ### Rete
 ```bash
-# WiFi
 nmcli dev wifi list
 nmcli dev wifi connect "SSID" password "password"
-
-# Ethernet (automatico)
 ```
 
 ### Audio
 ```bash
-# Controlla volume
 alsamixer
-
-# Riproduci audio di test
 speaker-test -c 2
 ```
 
 ### Grafica e video
 ```bash
-# Se hai problemi di schermata nera
-# Prova modalità "Safe Mode" da GRUB o parametri nomodeset
+# Se hai problemi di schermata nera, avvia con "Safe Mode" (nomodeset)
 sudo nano /etc/default/grub
-# Aggiungi parametri se necessario
 sudo update-grub
 ```
 
-### Brightness
+### Luminosità e batteria
 ```bash
-# Regola luminosità
 xbacklight -set 50
 brightnessctl s 50%
-```
-
-### Batteria
-```bash
-# Visualizza statistiche batteria
 tlp-stat -b
-
-# Risparmio energetico
-sudo tlp start
 ```
 
 ### Aggiornamenti
 ```bash
-sudo apt update
-sudo apt upgrade
-sudo apt autoremove
+sudo apt update && sudo apt upgrade
 ```
 
 ## Troubleshooting
@@ -224,8 +192,7 @@ sudo modprobe b43
 ```
 
 **Schermata nera:**
-- Prova modalità "Safe Mode" da GRUB
-- Usa parametri `nomodeset` o `i915.modeset=1`
+- Avvia con la voce **"AuraOS (Safe Mode - nomodeset)"** dal menu GRUB
 
 **Audio non funziona:**
 ```bash
@@ -237,42 +204,31 @@ sudo alsa force-reload
 sudo apt install xserver-xorg-input-libinput
 ```
 
-### Vecchi PC
-
-**Grafica lenta:**
-```bash
-# Usa driver VESA fallback
-sudo apt install xserver-xorg-video-vesa
-```
-
-**Poca RAM:**
-```bash
-# Disabilita effetti
-xfconf-query -c xfce4-session -p /sessions/...
-```
-
-## Struttura del Progetto
+## Struttura del progetto
 
 ```
 AuraOS/
-├── distro/                  # Real distro build system
-│   ├── build.sh            # Main build script
-│   ├── kernel/
-│   │   └── config          # Kernel config for broad x86_64 support
+├── distro/                      # Sistema di build della distro
+│   ├── build.sh                # Script di build principale
+│   ├── branding/               # Asset e configurazione del brand AuraOS
+│   │   ├── logo.svg / .png      # Logo (vettoriale + PNG)
+│   │   ├── wallpaper.png        # Sfondo desktop / login
+│   │   ├── calamares/           # Immagini branding dell'installer
+│   │   ├── plymouth/            # Logo per la splash di avvio
+│   │   └── overlay/             # File applicati al rootfs dopo l'install dei pacchetti
 │   ├── boot/
-│   │   └── grub/
-│   │       ├── grub.cfg    # GRUB config
-│   │       └── theme/
+│   │   └── grub/               # Configurazione GRUB della ISO
 │   ├── debian/
-│   │   ├── etc/            # System configuration
-│   │   └── usr/            # AuraOS overlay
+│   │   ├── etc/                # Configurazione di sistema (lightdm, apt, skel, sudoers)
+│   │   ├── boot/               # Configurazione GRUB del sistema installato
+│   │   └── usr/                # File AuraOS (launcher installer)
 │   ├── packages/
-│   │   └── base.list       # Package list
+│   │   └── base.list           # Elenco pacchetti
 │   └── scripts/
-│       ├── install.sh      # Installer
-│       └── post-install.sh # Post-install config
-├── desktop/                 # Web desktop overlay
-├── docs/                    # Documentation
+│       ├── live.sh             # Bootstrap sessione live
+│       └── post-install.sh     # Configurazione post-installazione
+├── desktop/                     # Desktop web AuraOS (prodotto separato, NON incluso nell'ISO)
+├── docs/                        # Documentazione
 └── README.md
 ```
 
@@ -289,7 +245,6 @@ Gli artifact sono disponibili nella sezione Actions del repository.
 - **GitHub**: https://github.com/jeaders/AuraOS
 - **Issues**: https://github.com/jeaders/AuraOS/issues
 - **Discussions**: https://github.com/jeaders/AuraOS/discussions
-- **Wiki**: https://github.com/jeaders/AuraOS/wiki
 
 ## Licenza
 
@@ -298,5 +253,4 @@ MIT License - vedi file LICENSE
 ## Credits
 
 AuraOS è basato su Debian e utilizza software open source.
-
-Ispirato da: Debian, XFCE, GRUB, Chromium, e la comunità open source.
+Ispirato da: Debian, LXQt, GRUB, Calamares e la comunità open source.

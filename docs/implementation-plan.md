@@ -1,255 +1,76 @@
 # Piano di Implementazione - AuraOS
 
 ## Panoramica
-AuraOS è una distribuzione Linux educativa basata su Debian, con kernel Linux personalizzato, bootloader GRUB e ambiente desktop web-based. Questo piano definisce i prossimi passaggi per rendere AuraOS una distro completa, stabile e facile da usare, simile a Zorin OS.
+
+AuraOS è una distribuzione Linux **leggera** basata su **Debian 13 "trixie" (amd64)**, con desktop **LXQt** e installer **Calamares**. L'obiettivo è funzionare su hardware datato a 64-bit (Core 2 Duo e successivi), sistemi a bassa RAM (2 GB) e Mac con EFI Apple (es. MacBook late 2008).
+
+Questo documento elenca cosa è già stato realizzato e cosa resta da fare.
 
 ---
 
-## 1. Priorità Alta (prossimi step)
+## 1. Stato attuale (realizzato)
 
-### Core OS e stabilità
-- **Kernel Linux personalizzato**
-  - Ottimizzazione per desktop educativo
-  - Supporto hardware completo
-  - Branding AuraOS
-- **GRUB Bootloader**
-  - Tema personalizzato AuraOS
-  - Supporto BIOS/UEFI
-  - Opzioni di boot multiple
-- **Root filesystem**
-  - Debian Bookworm base
-  - Pacchetti minimi essenziali
-  - LightDM + Chromium kiosk
-- **Build system**
-  - Script automatizzati per build ISO
-  - Supporto QEMU per test
-  - Documentazione completa
+### Distro
+- [x] Base **Debian 13 "trixie" amd64** (`debootstrap --variant=minbase`)
+- [x] Desktop **LXQt** + applicazioni di base
+- [x] Installer **Calamares** (launcher su menu applicazioni e desktop live)
+- [x] **GRUB** con ISO ibrida BIOS + UEFI e voci Normale / Safe Mode / Text Mode
+- [x] Firmware per hardware target (`brcm80211`, `b43`, microcode, mesa)
+- [x] Servizi abilitati: NetworkManager, LightDM, tlp, thermald
+- [x] Branding AuraOS completo: logo, sfondo, `os-release`, login LightDM, Calamares, GRUB e Plymouth
+- [x] Build automatizzata (`distro/build.sh`) + CI su GitHub Actions (branch `real-distro`)
 
-### Desktop Environment
-- **Chromium Kiosk**
-  - Avvio automatico senza login
-  - Carica AuraOS desktop
-  - Configurazione kiosk ottimizzata
-- **LightDM**
-  - Autologin utente auraos
-  - Session management
-- **AuraOS Desktop**
-  - Mantenimento interfaccia web esistente
-  - Integrazione con sistema Linux
-  - Accesso filesystem reale
-
-### App nuove
-- **Galleria/Immagini**
-  - Visualizza immagini con thumbnails
-  - Slideshow con transizioni
-  - Upload immagini reali (input file)
-- **Musica**
-  - Player audio base con playlist
-  - Supporto file audio caricati dall'utente
-  - Visualizzatore audio semplice
-- **Editor di testo avanzato**
-  - Sostituire/espandere Blocco Note attuale
-  - Evidenziazione sintassi base
-  - Salvataggio multiplo, tab support
-  - Cerca/sostituisci
-
----
-
-## 2. Priorità Media (feature importanti)
-
-### Sistema
-- **App Store / Gestore pacchetti**
-  - Installazione/rimozione app simulate
-  - App predefinite + app scaricabili
-  - Dipendenze e aggiornamenti
-- **Aggiornamenti di sistema**
-  - Controllo aggiornamenti simulato
-  - Changelog visibile
-  - Barra di avanzamento download/installazione
-- **Sicurezza e privacy**
-  - Criteri di accesso simulati
-  - Modalità bambino con filtri
-  - Limiti di tempo e report attività
-- **Multi-utente**
-  - Cambio utente veloce
-  - Sincronizzazione dati profilo
-
-### App esistenti migliorate
-- **Browser**
-  - Schede multiple
-  - Preferiti salvati
-  - Cronologia navigazione
-  - Modalità lettura
-- **Calcolatrice**
-  - Modalità scientifica
-  - Convertitore unità integrato
-  - Cronologia salvata permanentemente
-- **Terminale**
-  - Comandi aggiuntivi: `cp`, `mv`, `find`, `grep`, `tree`
-  - Aliases e profile customization
-  - Output colorato e stili
-  - Scripting base
-- **Tutor AI**
-  - Contesto conversazionale persistente
-  - Suggerimenti proattivi durante l'uso delle app
-  - Tutorial interattivi con highlighting elementi UI
-
-### UI/UX
-- **Widget desktop**
-  - Note adesive (sticky notes)
-  - Promemoria
-  - Calendario interattivo con eventi
-  - Contatore/download
-- **Temi**
-  - Tema scuro/chiaro globale
-  - Tema alto contrasto
-  - Colori accent personalizzabili
-  - Import/export temi
-
----
-
-## 3. Priorità Bassa (nice-to-have)
-
-### Innovazione e sorpresa
-- **Integrazione AI locale**
-  - Suggerimenti contestuali reali tramite API AI (se disponibile)
-  - Generazione contenuti nel Blocco Note
-  - Traduzione automatica testi
-- **Cloud simulato**
-  - Backup automatico su cloud fittizio
-  - Sincronizzazione tra dispositivi (simulata)
-  - Condivisione file con link
-- **Realtà virtuale / 3D**
-  - Desktop 3D con CSS 3D transforms
-  - Animazioni di transizione spaziali
-- **Accessibilità avanzata**
-  - Screen reader simulato
-  - Controlli vocali
-  - Navigazione da tastiera completa
-- **PWA**
-  - Service worker per offline
-  - Installazione come app desktop
-  - Notifiche push
-
-### App aggiuntive
-- **Paint/Disegno**
-  - Canvas con pennelli, colori, forme
-  - Salvataggio immagini
-- **PDF Viewer**
-  - Visualizzazione base file PDF
-- **Code Editor**
-  - Editor codice base con syntax highlighting
-- **Mappe**
-  - Mappe statiche o integrate
-- **News Reader**
-  - Feed RSS simulati o reali
-- **Fitness/Timer**
-  - Cronometro, timer, contapassi
-
----
-
-## 4. Bug Fixing e Miglioramenti Tecnici
-
-### Stabilità
-- Gestione errori globale con try/catch
-- Recovery da stati corrotti localStorage
-- Fallback se API non supportate
-- Gestione memoria finestre (limite aperte)
-- Prevenzione memory leak su event listener
-
-### Codebase
-- Separazione moduli: ogni app in file separato
-- Naming convention e commenti JSDoc
-- Eliminazione codice duplicato
-- Refactor window manager per estensibilità
-- Introduzione di uno stato centralizzato (event emitter)
-
-### Prestazioni
-- Virtual scrolling per liste lunghe
-- Lazy loading contenuti app
-- Ottimizzazione rendering finestre
-- Debounce su eventi frequenti
-- RequestAnimationFrame per animazioni
-
-### Testing
-- Unit test per logica app (Jest/Vitest)
-- Test integrazione per filesystem
-- Test accessibilità
-- E2E test con Playwright/Cypress
-
----
-
-## 5. Design e Polish
-
-### Animazioni
-- Transizioni fluide apertura/chiusura finestre
-- Animazioni di minimizza/massimizza
-- Effetti hover e active più raffinati
-- Animazioni di caricamento skeleton
-
-### Responsive
-- Layout adattivo completo per tablet
-- Supporto touch: swipe, pinch, long-press
-- Orientamento portrait/landscape
-
-### Accessibilità
-- ARIA labels su tutti gli elementi interattivi
-- Navigazione da tastiera completa
-- Alto contrasto e font grandi
-- Screen reader friendly
-
----
-
-## 6. Documentazione e Deploy
+### Sito web / prodotto separato
+- [x] **AuraOS Web Desktop** (OS virtuale in HTML/CSS/JS) mantenuto come prodotto a sé
 
 ### Documentazione
-- README completo con screenshot
-- Guide per contributori (CONTRIBUTING.md)
-- Documentazione API filesystem
-- Changelog dettagliato
-- Commenti codice per funzioni complesse
-
-### Deploy
-- GitHub Pages per demo live
-- Dockerfile per deployment semplice
-- CI/CD con GitHub Actions
-- Versionamento semantico
+- [x] README principale, README distro, guide `docs/` allineate alla distro reale
 
 ---
 
-## 7. Roadmap Suggerita
+## 2. Da completare
 
-### Sprint 1 (1-2 giorni)
-- Fix bug boot e gestione errori
-- File Manager: drag&drop, cestino, vista multipla
-- Ricerca globale nel launcher
+### 2.1 Test su hardware reale (priorità alta)
+- [ ] Avviare l'ISO su **MacBook late 2008** (verificare WiFi Broadcom, trackpad, grafica/Safe Mode)
+- [ ] Installare su **PC del 2006 con 2 GB di RAM** (verificare tempi, swap, fluidità)
+- [ ] Provare anche in **QEMU** (BIOS e UEFI) come test rapido
 
-### Sprint 2 (2-3 giorni)
-- Galleria immagini + player musica base
-- Dock laterale per app preferiti
-- Notifiche toast e centro notifiche
+### 2.2 Pulizia e coerenza (fatta)
+- [x] Rimosso l'installer legacy `distro/scripts/install.sh` (superato da Calamares); CI e Makefile aggiornati
+- [x] Rimosso il tema GRUB non usato (`distro/debian/boot/grub/theme/`): il menu usa una config essenziale
 
-### Sprint 3 (3-4 giorni)
-- App Store con installazione/rimozione app
-- Multi-utente con home directory separate
-- Editor testo avanzato con tab
+### 2.3 Installazione e Calamares (priorità alta)
+- [ ] Verificare il partizionamento **EFI** sul Mac (creazione/uso della partizione EFI corretta)
+- [x] Personalizzare Calamares con branding AuraOS (logo, nome, slideshow)
+- [ ] Definire la **swap** (utile sui 2 GB) e valutare **zram** sui sistemi a bassa RAM
+- [ ] Sistemare utente/password: Calamares crea l'utente; rimuovere credenziali fisse di comodo nel live
 
-### Sprint 4 (2-3 giorni)
-- PWA base (service worker, offline)
-- Testing base
-- Polish e animazioni
+### 2.4 Software preinstallato (priorità media)
+- [ ] Rivedere `distro/packages/base.list`: dimensioni ISO e pacchetti pesanti (LibreOffice, GIMP) sui 2 GB
+- [ ] Valutare alternative più leggere dove serve (es. editor ufficio leggero)
 
-### Sprint 5+ (futuro)
-- Integrazione AI
-- Cloud sync
-- App 3D/VR
-- Feature sorpresa per la community
+### 2.5 Driver e hardware specifico (priorità media)
+- [ ] Testare WiFi Broadcom/Apple (`b43`/`brcm80211`) sul Mac
+- [ ] Verificare luminosità, batteria (`tlp`) e ventole (`thermald`) sul MacBook
+- [ ] Confermare i fallback grafici (VESA/fbdev) su GPU vecchie
+
+### 2.6 Release e distribuzione (priorità media)
+- [ ] Generare e firmare una **release** dell'ISO (checksum, note di rilascio)
+- [ ] Pagina di download / istruzioni per l'utente finale
+- [ ] Decidere il branch principale e unificare la CI (`real-distro` → `main`?)
+
+### 2.7 Documentazione (priorità bassa)
+- [ ] Rileggere `docs/installation.md`, `configuration.md`, `troubleshooting.md`, `user-guide.md` dopo il passaggio a LXQt/Calamares
+- [ ] `docs/github-release-checklist.md` è ancora riferito al prodotto web: aggiornare o separare
+
+### 2.8 Desktop web (prodotto separato, opzionale)
+- [ ] Fix residui (`initNotepad` duplicato in `desktop/js/app.js`)
+- [ ] Eventuale pubblicazione come PWA / app Electron
 
 ---
 
-## Note
-- Mantenere sempre il progetto educational e sicuro
-- Prioritizzare stabilità su nuove feature
-- Ogni nuova app deve avere tutor AI integrato
-- Conservare semplicità del codice dove possibile
-- Documentare ogni decisione architetturale
+## 3. Note
+
+- Prioritizzare **stabilità e compatibilità hardware** su nuove funzionalità
+- Ogni modifica alla distro va validata (`make validate`) e, quando possibile, provata su hardware reale
+- Tenere separati i due prodotti: **distro Linux** (principale) e **desktop web** (separato)

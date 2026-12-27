@@ -1,0 +1,42 @@
+---
+# AuraOS Calamares branding.
+# The component name stays "debian" on purpose: we override the branding
+# directory shipped by calamares-settings-debian so that no change to
+# settings.conf is required (lowest-risk branding).
+componentName:   debian
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 840px,600px
+windowPlacement: center
+
+strings:
+    productName:         AuraOS
+    shortProductName:    AuraOS
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       AuraOS 1.0
+    shortVersionedName:  AuraOS 1.0
+    bootloaderEntryName: AuraOS
+    productUrl:          https://github.com/jeaders/AuraOS
+    supportUrl:          https://github.com/jeaders/AuraOS/issues
+    knownIssuesUrl:      https://github.com/jeaders/AuraOS/issues
+    releaseNotesUrl:     https://github.com/jeaders/AuraOS/releases
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "debian-logo.png"
+    productIcon:         "debian-logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+
+style:
+   SidebarBackground:       "#1E2350"
+   SidebarText:             "#FFFFFF"
+   SidebarTextCurrent:      "#FFFFFF"
+   SidebarBackgroundCurrent: "#4F46E5"
+
+slideshowAPI: 2

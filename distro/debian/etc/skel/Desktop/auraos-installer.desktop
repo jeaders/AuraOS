@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Installa AuraOS
+Name[en]=Install AuraOS
+Comment=Installa AuraOS sul disco (Calamares)
+Comment[en]=Install AuraOS to disk (Calamares)
+Exec=sudo -E calamares
+Icon=auraos
+Terminal=false
+Categories=System;

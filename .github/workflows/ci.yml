@@ -22,14 +22,25 @@ jobs:
       - run: python3 -c "import json; json.load(open('desktop/manifest.json')); print('manifest OK')"
       - run: python3 -c "from html.parser import HTMLParser; f=open('desktop/index.html'); HTMLParser().feed(f.read()); print('HTML OK')"
       - run: bash -n distro/build.sh
-      - run: bash -n distro/scripts/install.sh
       - run: bash -n distro/scripts/post-install.sh
       - run: bash -n distro/scripts/live.sh
+      - run: bash -n tools/qemu-smoke.sh
+      - run: bash -n tools/write-usb.sh
       - run: test -d distro/debian/etc && echo "debian etc OK"
       - run: test -d distro/debian/boot && echo "debian boot OK"
-      - run: test -f distro/kernel/config && echo "kernel config OK"
       - run: test -f distro/boot/grub/grub.cfg && echo "grub config OK"
       - run: test -f distro/packages/base.list && echo "package list OK"
+      - run: test -f distro/debian/etc/apt/sources.list && echo "sources.list OK"
+      - run: test -f distro/debian/usr/share/applications/auraos-installer.desktop && echo "installer launcher OK"
+      - run: test -f distro/debian/etc/skel/Desktop/auraos-installer.desktop && echo "installer icon OK"
+      - run: test -f distro/debian/etc/sudoers.d/auraos-installer && echo "installer sudoers OK"
+      - run: grep -q '^calamares$' distro/packages/base.list && echo "calamares in base.list OK"
+      - run: test -f distro/branding/logo.png && echo "branding logo OK"
+      - run: test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
+      - run: test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
+      - run: test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
+      - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+      - run: test -f docs/banner.png && echo "banner OK"
 
   build-iso:
     runs-on: ubuntu-latest
@@ -46,6 +57,7 @@ jobs:
             grub-pc-bin \
             grub-efi-amd64-bin \
             xorriso \
+            syslinux-utils \
             qemu-system-x86 \
             qemu-utils \
             dosfstools \
@@ -60,6 +72,6 @@ jobs:
         with:
           name: AuraOS-1.0-amd64
           path: |
-            AuraOS-1.0-amd64.iso
-            AuraOS-1.0-amd64.iso.sha256
+            distro/AuraOS-1.0-amd64.iso
+            distro/AuraOS-1.0-amd64.iso.sha256
           retention-days: 30

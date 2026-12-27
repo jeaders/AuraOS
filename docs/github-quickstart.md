@@ -17,12 +17,12 @@ git clone https://github.com/jeaders/AuraOS.git
 cd AuraOS
 ```
 
-### 2. Copia i file di AuraOS
+### 2. Aggiungi i file di AuraOS
 
-Se hai i file in `/home/utente/Desktop/JeadOS`, copiali nella cartella del repository:
+Copia i sorgenti di AuraOS nella cartella del repository (se non ci sei già):
 
 ```bash
-cp -r /home/utente/Desktop/JeadOS/* /path/to/AuraOS/
+cp -r /percorso/dei/sorgenti/* /path/to/AuraOS/
 ```
 
 ### 3. Configura Git
@@ -58,12 +58,8 @@ Dopo il push, la struttura sarà:
 
 ```
 AuraOS/
-├── desktop/              # Interfaccia web
-├── kernel/               # Kernel Linux personalizzato
-├── boot/                 # Bootloader GRUB
-├── rootfs/               # Filesystem radice
-├── iso/                  # Build ISO (non incluso)
-├── scripts/              # Script di build
+├── distro/               # Sistema di build della distro (sorgente principale)
+├── desktop/              # Desktop web AuraOS (prodotto separato)
 ├── docs/                 # Documentazione
 ├── .github/workflows/    # CI/CD
 ├── README.md
@@ -77,9 +73,9 @@ AuraOS/
 
 ## Note Importanti
 
-- La cartella `iso/` e `kernel/build/` sono in `.gitignore` e non verranno caricate
-- I file di build sono script, non gli artifact
-- Le release verranno create separatamente con gli ISO compilati
+- Gli artifact di build (`.iso`) sono in `.gitignore` e non vengono caricati
+- Nel repository stanno i **sorgenti** della distro, non gli artifact
+- Le release vengono create separatamente con gli ISO compilati
 
 ## Creazione della Release
 
@@ -90,19 +86,9 @@ Quando sei pronto per rilasciare AuraOS:
 3. Seleziona il tag `v1.0.0`
 4. Titolo: `AuraOS 1.0.0 - First Light`
 5. Carica gli artifact:
-   - `AuraOS-1.0.iso`
-   - `AuraOS-1.0.iso.sha256`
-   - `AuraOS-1.0.0.deb` (opzionale)
+   - `AuraOS-1.0-amd64.iso`
+   - `AuraOS-1.0-amd64.iso.sha256`
 6. Pubblica la release
-
-## Screenshots
-
-Aggiungi screenshot nella cartella `screenshots/`:
-- `grub.png` - Schermata GRUB
-- `boot.png` - Boot screen
-- `desktop.png` - Desktop principale
-- `file-manager.png` - File Manager
-- `terminal.png` - Terminale
 
 ## Topics
 
@@ -123,13 +109,14 @@ Aggiungi questi topics alla repository:
 ## Description
 
 ```
-AuraOS - Educational Linux Distribution with Web-Based Desktop
+AuraOS - Lightweight Linux Distribution for Old PCs
 
-A modern, user-friendly Linux distribution inspired by Zorin OS,
-featuring a custom Linux kernel, GRUB bootloader, and a beautiful
-web-based desktop environment built with HTML/CSS/JS.
+A lightweight, modern Linux distribution based on Debian 13 "trixie"
+with the LXQt desktop and the Calamares installer. Designed for old
+64-bit hardware, low-RAM machines and Apple Macs.
 
-Perfect for learning Linux, education, and everyday use.
+Ready for everyday use on computers that modern operating systems
+no longer support.
 ```
 
 ## Prossimi Passi

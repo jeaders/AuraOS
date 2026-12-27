@@ -1,76 +1,53 @@
 # Filesystem di AuraOS
 
-AuraOS utilizza un filesystem gerarchico standard Linux con alcune personalizzazioni.
+AuraOS usa un **normale filesystem Linux gerarchico**, come ogni sistema Debian. Non c'è un filesystem proprietario né una cartella speciale per un desktop web: il sistema è un Debian standard con LXQt.
 
-## Struttura
+## Come è costruito
+
+- Il root filesystem viene creato con `debootstrap --variant=minbase` da Debian 13 "trixie"
+- La configurazione AuraOS si trova in [`distro/debian/`](../distro/debian/) e viene copiata sopra al rootfs durante la build
+- Nel **live** il rootfs è impacchettato in un `filesystem.squashfs` (sola lettura); le modifiche vivono in un overlay temporaneo in RAM
+- Dopo l'installazione con Calamares, il sistema è un normale Debian su disco
+
+## Struttura (sistema installato)
 
 ```
-rootfs/
-├── bin/           # Binari essenziali
-├── sbin/          # Binari di sistema
-├── lib/           # Librerie condivise
-├── lib64/         # Librerie 64-bit
-├── usr/
-│   ├── bin/       # Binari utente
-│   ├── sbin/      # Binari di amministrazione
+/
+├── bin/  sbin/  lib/  lib64/   # Binari e librerie di sistema
+├── usr/                        # Programmi utente
+│   ├── bin/  sbin/
 │   └── share/
-│       └── auraos/  # Desktop AuraOS (HTML/CSS/JS)
-├── etc/           # Configurazioni
-│   ├── default/
-│   │   └── grub  # Configurazione GRUB
-│   ├── grub/
-│   │   └── grub.cfg
-│   ├── lightdm/  # Display manager
-│   ├── network/  # Configurazione rete
-│   ├── systemd/system/  # Servizi systemd
-│   └── apt/      # Package manager
-├── dev/           # Device files
-├── proc/          # Process info
-├── sys/           # Sysfs
-├── run/           # Runtime data
-├── home/          # Home utenti
-├── mnt/           # Mount points
-├── opt/           # Software aggiuntivo
-├── root/          # Home di root
-├── tmp/           # File temporanei
-└── var/
-    ├── log/       # Log di sistema
-    └── cache/     # Cache
+│       ├── applications/       # Launcher (incluso "Installa AuraOS")
+│       └── auraos/packages/    # Elenco pacchetti (base.list)
+├── etc/                        # Configurazioni
+│   ├── lightdm/                # Display manager (sessione LXQt)
+│   ├── apt/                    # Sorgenti APT (Debian trixie)
+│   ├── NetworkManager/         # Rete (WiFi/Ethernet)
+│   ├── sudoers.d/              # Regola NOPASSWD per Calamares
+│   └── skel/                   # Home di default per i nuovi utenti
+├── home/auraos/                # Home utente
+├── boot/                       # Kernel e GRUB
+├── var/  run/  tmp/  proc/  sys/  dev/
+└── ...
 ```
 
-## Partizioni
+## Partizioni (installazione)
 
-- **/** - Root filesystem (ext4)
-- **/boot** - Boot files (opzionale, 512MB)
-- **/home** - Dati utente (opzionale, separato)
-- **swap** - Swap (opzionale, 2-4GB)
+- **/** — root filesystem (ext4)
+- **/boot** — file di avvio (opzionale, 512 MB)
+- **/home** — dati utente (opzionale, separato)
+- **swap** — memoria di scambio (opzionale; utile sui PC a bassa RAM)
 
-## Filesystem Supportati
+## Filesystem supportati
 
-- **ext4** - Predefinito, journaling, affidabile
-- **FAT32** - Compatibilità con Windows
-- **NTFS** - Lettura/scrittura Windows
-- **ISO9660** - Lettura CD/DVD
-- **TMPFS** - Filesystem in memoria (tmp, run)
-
-## Persistent Storage
-
-AuraOS salva:
-- Configurazioni utente in `/home/auraos/`
-- Dati app in `/home/auraos/.config/`
-- Filesystem virtuale in `/home/auraos/.auraos/`
-- Note, impostazioni, preferiti
-
-## Permessi
-
-- Owner: `auraos:auraos`
-- Home: `700`
-- Config: `600`
-- Temp: `1777`
+- **ext4** — predefinito, affidabile
+- **FAT32** — compatibilità con Windows / EFI
+- **NTFS** — lettura/scrittura Windows
+- **ISO9660 / squashfs** — il supporto live
+- **TMPFS** — filesystem in memoria (`/tmp`, `/run`)
 
 ## Note
 
-- Il rootfs è minimale (~2GB con desktop)
-- Le applicazioni sono installate via apt
-- Il desktop web è in `/usr/share/auraos/`
-- I dati persistenti sono in `/home/auraos/`
+- Il sistema installato occupa molto poco: LXQt è un desktop leggero
+- Le applicazioni si installano normalmente via `apt`
+- La lista dei pacchetti preinstallati è in [`distro/packages/base.list`](../distro/packages/base.list)

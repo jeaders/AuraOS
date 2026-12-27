@@ -1,135 +1,64 @@
 # Build di AuraOS
 
-Questa guida spiega come buildare AuraOS da zero.
+Questa guida spiega come buildare l'ISO di AuraOS da zero.
+
+## Base
+
+AuraOS è costruito con **debootstrap** a partire da **Debian 13 "trixie" (amd64)**, con desktop **LXQt** e installer **Calamares**. L'intera build è gestita da un unico script: [`distro/build.sh`](../distro/build.sh).
+
+La build **richiede Linux** (usa `debootstrap`, `mksquashfs`, `xorriso`). Su macOS puoi preparare il progetto, ma la build finale va eseguita su Linux o tramite CI.
 
 ## Prerequisiti
 
-### Sistema di Build (Linux raccomandato)
-
-AuraOS può essere buildato su:
-- **Debian/Ubuntu** (raccomandato)
-- **Fedora/RHEL**
-- **Arch Linux**
-
-Su macOS, è possibile preparare il progetto ma la build finale richiede Linux.
-
-### Dipendenze
+### Debian / Ubuntu
 
 ```bash
-# Debian/Ubuntu
 sudo apt-get install -y \
-    build-essential \
-    libncurses-dev \
-    libssl-dev \
-    libelf-dev \
-    bc \
-    wget \
-    curl \
-    git \
     debootstrap \
     squashfs-tools \
     genisoimage \
     grub-pc-bin \
     grub-efi-amd64-bin \
     xorriso \
+    syslinux-utils \
     qemu-system-x86 \
-    qemu-utils
-
-# Fedora/RHEL
-sudo dnf install -y \
-    @development-tools \
-    ncurses-devel \
-    openssl-devel \
-    elfutils-libelf-devel \
-    bc \
-    wget \
-    curl \
-    git \
-    debootstrap \
-    squashfs-tools \
-    genisoimage \
-    grub2-tools \
-    grub2-efi-x64 \
-    xorriso \
-    qemu-system-x86 \
-    qemu-img
-
-# Arch
-sudo pacman -S --needed \
-    base-devel \
-    ncurses \
-    openssl-1.1 \
-    elfutils \
-    bc \
-    wget \
-    curl \
-    git \
-    debootstrap \
-    squashfs-tools \
-    cdrtools \
-    grub \
-    qemu-system-x86 \
-    qemu-img
+    qemu-utils \
+    dosfstools \
+    parted \
+    mtools
 ```
 
-## Setup Development
+Questi sono gli stessi pacchetti installati dalla CI (`.github/workflows/ci.yml`).
+
+## Build
 
 ```bash
-# Automatic setup
-chmod +x scripts/setup-dev.sh
-sudo ./scripts/setup-dev.sh
+cd distro
+sudo ./build.sh
 ```
 
-## Build Completo
+Lo script, in sequenza:
 
-```bash
-chmod +x scripts/build-all.sh
-./scripts/build-all.sh
-```
+1. Crea il root filesystem con `debootstrap --variant=minbase`
+2. Copia la configurazione AuraOS (`distro/debian/`) nel rootfs
+3. Installa i pacchetti elencati in `distro/packages/base.list` (LXQt, Calamares, firmware…)
+4. Rigenera l'initramfs con supporto live (`live-boot`, `live-config`)
+5. Crea il filesystem `squashfs` (compressione xz)
+6. Genera l'**ISO ibrida BIOS + UEFI** con GRUB, `xorriso` e `isohybrid`
 
-Questo script:
-1. Builda il kernel Linux personalizzato
-2. Crea il root filesystem con debootstrap
-3. Crea l'ISO bootabile
+### Output
 
-## Build Separati
-
-### Solo Kernel
-
-```bash
-chmod +x scripts/build-kernel.sh
-./scripts/build-kernel.sh
-```
-
-### Solo RootFS
-
-```bash
-chmod +x scripts/build-rootfs.sh
-./scripts/build-rootfs.sh
-```
-
-### Solo ISO
-
-```bash
-chmod +x scripts/build-iso.sh
-./scripts/build-iso.sh
-```
-
-## Output
-
-- `AuraOS-1.0.iso` - Immagine ISO avviabile
-- `AuraOS-1.0.iso.sha256` - Checksum SHA256
+- `distro/AuraOS-1.0-amd64.iso` — immagine ISO avviabile
+- `distro/AuraOS-1.0-amd64.iso.sha256` — checksum SHA256
 
 ## Test con QEMU
 
 ```bash
-qemu-system-x86_64 -cdrom AuraOS-1.0.iso -m 2G -enable-kvm
-```
+# Con KVM (Linux)
+qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G -enable-kvm
 
-Su macOS (senza KVM):
-
-```bash
-qemu-system-x86_64 -cdrom AuraOS-1.0.iso -m 2G
+# Senza KVM (macOS)
+qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G
 ```
 
 ## Scrittura su USB
@@ -139,26 +68,23 @@ qemu-system-x86_64 -cdrom AuraOS-1.0.iso -m 2G
 lsblk
 
 # Scrivi l'ISO
-sudo dd if=AuraOS-1.0.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=distro/AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
+
+## Build CI
+
+L'ISO viene buildata automaticamente su **GitHub Actions** ad ogni push sul branch `real-distro`, e caricata come artifact.
 
 ## Troubleshooting
 
-### Kernel non compila
-
-Verifica di avere tutti i pacchetti di sviluppo installati.
-
 ### debootstrap fallisce
 
-Verifica la connessione internet e il mirror nel script.
+Verifica la connessione internet e il mirror impostato in `distro/build.sh` (`MIRROR`).
 
 ### ISO non avviabile
 
-Verifica che GRUB sia installato correttamente e che il kernel sia presente in `/live/`.
+Verifica che il kernel e l'initramfs siano presenti in `/live/` e che GRUB sia stato installato correttamente.
 
-## Note
+### Build interrotta
 
-- La build richiede ~4GB di spazio disco
-- Il processo richiede 30-60 minuti
-- Il kernel richiede ~1GB di RAM per compilare
-- L'ISO finale è ~1-2GB
+La build lavora in `/tmp/auraos-build`; rilanciala per ripartire da zero.

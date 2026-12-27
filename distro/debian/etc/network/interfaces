@@ -7,10 +7,4 @@ source /etc/network/interfaces.d/*
 auto lo
 iface lo inet loopback
 
-# The primary network interface
-auto eth0
-iface eth0 inet dhcp
-
-# WiFi (managed by NetworkManager)
-allow-hotplug wlan0
-iface wlan0 inet dhcp
+# All other interfaces (Ethernet, WiFi) are managed by NetworkManager.

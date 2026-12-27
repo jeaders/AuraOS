@@ -1,63 +1,42 @@
 # GRUB Bootloader
 
-AuraOS utilizza **GRUB 2** come bootloader, con tema personalizzato.
+AuraOS utilizza **GRUB 2** come bootloader. Il file di configurazione della ISO è in [`distro/boot/grub/grub.cfg`](../distro/boot/grub/grub.cfg).
 
 ## Panoramica
 
-GRUB (Grand Unified Bootloader) è il bootloader standard per la maggior parte delle distribuzioni Linux. In AuraOS è configurato con:
-- Tema personalizzato AuraOS
-- Supporto BIOS e UEFI
-- Avvio automatico dopo 5 secondi
-- Opzioni di boot (normale, safe mode, text mode)
-
-## Struttura
-
-```
-boot/
-├── grub/
-│   ├── grub.cfg            # Configurazione principale
-│   └── theme/
-│       └── auraos.txt      # Tema personalizzato
-└── isolinux/               # Boot legacy (opzionale)
-```
+- Supporto **BIOS** e **UEFI** (ISO ibrida)
+- Menu con voci Normale / Safe Mode / Text Mode
+- Configurazione essenziale (senza tema grafico), più affidabile sull'hardware datato
+- Kernel e initramfs caricati da `/live/`
 
 ## Configurazione
 
 ### grub.cfg
 
-Entry principali:
-1. **AuraOS** - Boot normale con GUI
-2. **AuraOS (Safe Mode)** - Boot senza driver grafici
-3. **AuraOS (Text Mode)** - Boot in modalità testo
-4. **System Setup** - Entra nel BIOS/UEFI
+Voci principali:
 
-### Theme
+1. **AuraOS** — avvio normale con interfaccia grafica (LXQt)
+2. **AuraOS (Safe Mode)** — avvio con `nomodeset`, per GPU/Mac problematici
+3. **AuraOS (Text Mode)** — avvio in modalità testo, per il troubleshooting
 
-Il tema GRUB è definito in `theme/auraos.txt` con:
-- Colori scuri (tema notte)
-- Logo AuraOS
-- Testo in italiano
-- Sottotitolo: "Sistema Operativo Virtuale Educativo"
+Le entry usano le opzioni live di Debian:
 
-## Build
-
-```bash
-# Per BIOS
-grub-install --target=i386-pc --boot-directory=iso/boot /dev/sdX
-
-# Per UEFI
-grub-install --target=x86_64-efi --efi-directory=iso/boot/efi --boot-directory=iso/boot --removable
+```
+linux /live/vmlinuz boot=live quiet splash live-media-path=/live
+initrd /live/initrd.img
 ```
 
-## Personalizzazione
+## Come nasce l'ISO
 
-Per modificare il tema, editare `theme/auraos.txt`.
+La creazione dell'avvio è gestita da `distro/build.sh`, che:
 
-Per aggiungere voci di menu, editare `grub.cfg`.
+1. Copia kernel (`vmlinuz`) e initramfs (`initrd.img`) in `/live/`
+2. Crea i binari di avvio con `grub-mkstandalone` per **i386-pc** (BIOS) e **x86_64-efi** (UEFI)
+3. Genera l'ISO con `xorriso` (`-eltorito-boot` per BIOS, `-eltorito-alt-boot` per UEFI)
+4. Rende l'ISO ibrida con `isohybrid --uefi`
 
 ## Note
 
-- Il timeout è impostato a 5 secondi
-- L'avvio automatico è abilitato
-- Il kernel è caricato da `/live/vmlinuz`
-- L'initrd è caricato da `/live/initrd.img`
+- Sul **sistema installato**, GRUB è configurato da Calamares/`grub-install`
+- L'avvio automatico e il timeout sono definiti nel `grub.cfg`
+- Se la grafica non parte (soprattutto su Mac e GPU vecchie), usa **Safe Mode**
