@@ -43,11 +43,34 @@ if [ -d "${SCRIPT_DIR}/debian/usr" ]; then
 fi
 cp "${SCRIPT_DIR}/packages/base.list" "${BUILD_DIR}/rootfs/usr/share/auraos/packages/base.list"
 
+# Bind the host pseudo-filesystems into the chroot. Post-install scripts
+# (systemd-tmpfiles, udev, grub, ...) require /proc, /sys and /dev; without them
+# apt's configuration phase aborts in a bare chroot (exit code 100).
+ROOTFS="${BUILD_DIR}/rootfs"
+mkdir -p "${ROOTFS}/proc" "${ROOTFS}/sys" "${ROOTFS}/dev" "${ROOTFS}/dev/pts"
+cleanup_mounts() {
+    umount "${ROOTFS}/dev/pts" 2>/dev/null || true
+    umount "${ROOTFS}/dev"     2>/dev/null || true
+    umount "${ROOTFS}/sys"     2>/dev/null || true
+    umount "${ROOTFS}/proc"    2>/dev/null || true
+}
+trap cleanup_mounts EXIT
+mount -t proc proc "${ROOTFS}/proc"
+mount -t sysfs sysfs "${ROOTFS}/sys"
+mount --bind /dev "${ROOTFS}/dev"
+mount --bind /dev/pts "${ROOTFS}/dev/pts"
+
 # Step 3: Install packages listed in base.list
 echo "[3/6] Installing packages (this can take a while)..."
 chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     set -e
     export DEBIAN_FRONTEND=noninteractive
+    # Stop grub-pc's postinst from trying to install a bootloader to a disk
+    # inside the build chroot (there is none); Calamares installs GRUB on the
+    # target instead. Guarded so a missing debconf tool cannot abort the build.
+    if command -v debconf-set-selections >/dev/null 2>&1; then
+        echo 'grub-pc grub-pc/install_devices_empty boolean true' | debconf-set-selections
+    fi
     apt-get update
     apt-get install -y \$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
     apt-get install -y squashfs-tools live-boot live-config
@@ -61,7 +84,6 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
 # user creation (step 5), so the Plymouth theme lands in the initramfs and the
 # live user inherits the branded /etc/skel.
 echo "[3/6] Applying AuraOS branding..."
-ROOTFS="${BUILD_DIR}/rootfs"
 
 # Re-assert AuraOS configuration in case a package shipped its own version.
 cp -r "${SCRIPT_DIR}/debian/etc/." "${ROOTFS}/etc/"
@@ -172,6 +194,10 @@ HOSTSEOF
     fi
     systemctl enable lightdm.service || true
 "
+
+# The chroot pseudo-filesystems must be unmounted before squashing the rootfs.
+cleanup_mounts
+trap - EXIT
 
 # Build squashfs
 echo "[5/6] Building squashfs..."
