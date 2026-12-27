@@ -298,81 +298,28 @@ cp "${SCRIPT_DIR}/boot/grub/grub.cfg" "${ISO_DIR}/boot/grub/grub.cfg"
 cp -r /usr/lib/grub/i386-pc/* "${ISO_DIR}/boot/grub/i386-pc/"
 cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
 
-# Files embedded into the standalone GRUB images (memdisk). We embed only the
-# theme and its background; the font is NOT embedded because unicode.pf2 is
-# ~2.4 MB and overflows the i386-pc core image. grub-mkstandalone embeds the
-# unicode font by default, so we pass --fonts="" and load the font (plus the
-# theme) from the ISO at runtime via the "search" + "loadfont" logic in
-# boot/grub/grub.cfg.
-GRUB_EMBED=(
-    "boot/grub/themes/auraos/theme.txt=${SCRIPT_DIR}/branding/grub/theme.txt"
-    "boot/grub/themes/auraos/background.png=${SCRIPT_DIR}/branding/grub-background.png"
-)
-
-# grub-mkstandalone pulls in EVERY GRUB module by default, producing a ~2.5 MB
-# core image. The BIOS (i386-pc) core must fit in the x86 real-mode window,
-# hard-capped at 0x78000 (480 KB), so the default build dies with
-# "grub-mkstandalone: error: core image is too big". We therefore whitelist the
-# modules we actually need:
-#   --install-modules: modules copied into the image's memdisk (loadable at boot)
-#   --modules:         modules preloaded directly into the core image itself
-# grub-mkimage resolves each module's dependencies automatically via moddep.lst.
-# The complete module tree is still copied to /boot/grub/i386-pc/ on the ISO
-# (see above), so the insmod calls in boot/grub/grub.cfg can load anything else
-# at run time once "search" has pointed root at the ISO.
-GRUB_BIOS_INSTALL_MODULES="linux normal iso9660 biosdisk memdisk search search_fs_file search_label tar ls png gfxterm gfxmenu all_video part_msdos part_gpt ext2 loopback fat font"
-GRUB_BIOS_CORE_MODULES="linux normal iso9660 biosdisk search search_fs_file part_msdos part_gpt ext2 loopback png gfxterm gfxmenu all_video"
-
-run_logged "grub-mkstandalone(i386-pc)" /tmp/grub-bios.log \
-    grub-mkstandalone \
-    -O i386-pc \
-    -o "${ISO_DIR}/boot/grub/i386-pc/eltorito.img" \
-    --fonts="" \
-    --locales="" \
-    --themes="" \
-    --install-modules="${GRUB_BIOS_INSTALL_MODULES}" \
-    --modules="${GRUB_BIOS_CORE_MODULES}" \
-    "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
-    "${GRUB_EMBED[@]}"
-
-run_logged "grub-mkstandalone(x86_64-efi)" /tmp/grub-efi.log \
-    grub-mkstandalone \
-    -O x86_64-efi \
-    -o "${ISO_DIR}/boot/grub/x86_64-efi/efi.img" \
-    --fonts="" \
-    --locales="" \
-    "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
-    "${GRUB_EMBED[@]}"
-
-# Build a BIOS+UEFI hybrid ISO exactly the way grub-mkrescue does, so it boots
-# both from CD and from a USB stick (the MacBook boots the USB). The external
-# "isohybrid" tool cannot be used here: it looks for an ISOLINUX hybrid MBR
-# signature that a GRUB-based image does not have and fails with
-#   isohybrid: ... boot loader does not have an isolinux.bin hybrid signature
-# Instead xorriso embeds GRUB's own hybrid MBR and GPT:
-#   --grub2-boot-info                 patch the El Torito image with the boot info table
-#   --grub2-mbr                       use grub-pc-bin's boot_hybrid.img as the MBR
-#   -efi-boot-part --efi-boot-image   expose the EFI image as a GPT ESP
-# --grub2-mbr and -efi-boot-part take *disk* paths (resolved from the current
-# working directory), unlike -b/-e which take in-ISO paths.
-run_logged "xorriso" /tmp/xorriso.log \
-    xorriso -as mkisofs \
-    -iso-level 3 \
-    -full-iso9660-filenames \
+# Build a hybrid BIOS+UEFI ISO with grub-mkrescue. Unlike grub-mkstandalone
+# (which emits a bare PE/core image, NOT a filesystem), grub-mkrescue creates a
+# real FAT EFI System Partition plus a BIOS El Torito image and the hybrid
+# MBR/GPT. That is mandatory for UEFI-only machines: the MacBook late 2008 has
+# no BIOS/CSM, so a non-FAT ESP makes the USB unbootable. grub-mkrescue needs
+# xorriso and mtools on the host (both installed by CI) and locates the GRUB
+# modules under /usr/lib/grub/{i386-pc,x86_64-efi}.
+#
+# The staging tree under ${ISO_DIR} holds everything we control:
+#   /live/{vmlinuz,initrd.img,filesystem.squashfs}  kernel + live root
+#   /boot/grub/grub.cfg                             our boot menu
+#   /boot/grub/fonts + /boot/grub/themes/auraos      branding, loaded at runtime
+#   /boot/grub/{i386-pc,x86_64-efi}/*               modules for runtime insmod
+# grub-mkrescue's core images use the /boot/grub prefix, so they load our
+# /boot/grub/grub.cfg straight from the ISO. Options it does not recognize are
+# forwarded to xorriso's mkisofs emulation, which is how the ISO label stays
+# "AuraOS".
+run_logged "grub-mkrescue" /tmp/grub-mkrescue.log \
+    grub-mkrescue \
+    -o "${ISO_OUTPUT}" \
     -volid "AuraOS" \
-    -output "${ISO_OUTPUT}" \
-    -eltorito-boot boot/grub/i386-pc/eltorito.img \
-    -eltorito-catalog boot/grub/i386-pc/boot.catalog \
-    -no-emul-boot \
-    -boot-load-size 4 \
-    -boot-info-table \
-    --grub2-boot-info \
-    --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
-    -eltorito-alt-boot \
-    -e boot/grub/x86_64-efi/efi.img \
-    -no-emul-boot \
-    -efi-boot-part --efi-boot-image \
-    "${ISO_DIR}/"
+    "${ISO_DIR}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
 
