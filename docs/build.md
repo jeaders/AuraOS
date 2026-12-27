@@ -44,7 +44,7 @@ Lo script, in sequenza:
 3. Installa i pacchetti elencati in `distro/packages/base.list` (LXQt, Calamares, firmware…)
 4. Rigenera l'initramfs con supporto live (`live-boot`, `live-config`)
 5. Crea il filesystem `squashfs` (compressione xz)
-6. Genera l'**ISO ibrida BIOS + UEFI** con GRUB, `xorriso` e `isohybrid`
+6. Genera l'**ISO ibrida BIOS + UEFI** con GRUB e `xorriso` (`--grub2-mbr` + `--grub2-boot-info` + `-efi-boot-part`)
 
 ### Output
 

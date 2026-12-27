@@ -33,7 +33,7 @@ La creazione dell'avvio è gestita da `distro/build.sh`, che:
 1. Copia kernel (`vmlinuz`) e initramfs (`initrd.img`) in `/live/`
 2. Crea i binari di avvio con `grub-mkstandalone` per **i386-pc** (BIOS) e **x86_64-efi** (UEFI)
 3. Genera l'ISO con `xorriso` (`-eltorito-boot` per BIOS, `-eltorito-alt-boot` per UEFI)
-4. Rende l'ISO ibrida con `isohybrid --uefi`
+4. Rende l'ISO ibrida con le opzioni native GRUB di `xorriso`: `--grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img`, `--grub2-boot-info` e `-efi-boot-part --efi-boot-image` (come `grub-mkrescue`; il vecchio tool esterno `isohybrid` non è compatibile con un'ISO basata su GRUB)
 
 ## Note
 

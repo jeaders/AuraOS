@@ -344,11 +344,17 @@ run_logged "grub-mkstandalone(x86_64-efi)" /tmp/grub-efi.log \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
 
-# -append_partition takes a *disk* path (resolved from the current working
-# directory), unlike -b/-e/-eltorito-catalog which take in-ISO paths. Passing
-# the in-ISO path here made xorriso fail with
-#   libisofs: FAILURE : Cannot open data file for appended partition
-# so we point it at the real file under the ISO staging directory.
+# Build a BIOS+UEFI hybrid ISO exactly the way grub-mkrescue does, so it boots
+# both from CD and from a USB stick (the MacBook boots the USB). The external
+# "isohybrid" tool cannot be used here: it looks for an ISOLINUX hybrid MBR
+# signature that a GRUB-based image does not have and fails with
+#   isohybrid: ... boot loader does not have an isolinux.bin hybrid signature
+# Instead xorriso embeds GRUB's own hybrid MBR and GPT:
+#   --grub2-boot-info                 patch the El Torito image with the boot info table
+#   --grub2-mbr                       use grub-pc-bin's boot_hybrid.img as the MBR
+#   -efi-boot-part --efi-boot-image   expose the EFI image as a GPT ESP
+# --grub2-mbr and -efi-boot-part take *disk* paths (resolved from the current
+# working directory), unlike -b/-e which take in-ISO paths.
 run_logged "xorriso" /tmp/xorriso.log \
     xorriso -as mkisofs \
     -iso-level 3 \
@@ -360,13 +366,13 @@ run_logged "xorriso" /tmp/xorriso.log \
     -no-emul-boot \
     -boot-load-size 4 \
     -boot-info-table \
+    --grub2-boot-info \
+    --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
     -eltorito-alt-boot \
     -e boot/grub/x86_64-efi/efi.img \
     -no-emul-boot \
-    -append_partition 2 0xEF "${ISO_DIR}/boot/grub/x86_64-efi/efi.img" \
+    -efi-boot-part --efi-boot-image \
     "${ISO_DIR}/"
-
-run_logged "isohybrid" /tmp/isohybrid.log isohybrid --uefi "${ISO_OUTPUT}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
 
