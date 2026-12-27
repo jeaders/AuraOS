@@ -93,8 +93,13 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     #    grub-mkconfig/grub-probe, which cannot resolve a device for / inside the
     #    build chroot and aborts the kernel postinst (apt exit code 100).
     #    Configuring the kernel before GRUB exists avoids that entirely.
+    # Keep our pre-seeded configuration files (e.g. /etc/lightdm/lightdm.conf
+    # shipped in debian/etc) instead of prompting when a package ships its own
+    # version. In noninteractive mode the dpkg conffile prompt has no stdin and
+    # aborts with \"lightdm.conf (Y/I/N/O/D/Z) [default=N] ?\" -> apt exit 100.
+    DPOPT=\"-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\"
     rc=0
-    apt-get install -y linux-image-amd64 linux-headers-amd64 > /tmp/apt-kernel.log 2>&1 || rc=\$?
+    apt-get install -y \$DPOPT linux-image-amd64 linux-headers-amd64 > /tmp/apt-kernel.log 2>&1 || rc=\$?
     if [ \"\$rc\" -ne 0 ]; then
         echo \"::error::apt kernel install FAILED (rc=\$rc)\"
         grep -inE 'dpkg: error|run-parts|subprocess returned error|Errors were encountered|cannot find|not mounted|No space left' /tmp/apt-kernel.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
@@ -104,13 +109,13 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     # 2) Everything else in base.list (the kernel packages are already handled).
     PKGS=\$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -vE '^[[:space:]]*\$|^linux-(image|headers)-amd64\$' | tr '\n' ' ')
     rc=0
-    apt-get install -y \$PKGS > /tmp/apt-base.log 2>&1 || rc=\$?
+    apt-get install -y \$DPOPT \$PKGS > /tmp/apt-base.log 2>&1 || rc=\$?
     if [ \"\$rc\" -ne 0 ]; then
         echo \"::error::apt base.list install FAILED (rc=\$rc)\"
         grep -inE 'dpkg: error|run-parts|subprocess returned error|Errors were encountered|cannot find|not mounted|No space left' /tmp/apt-base.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
         exit \"\$rc\"
     fi
-    apt-get install -y squashfs-tools live-boot live-config
+    apt-get install -y \$DPOPT squashfs-tools live-boot live-config
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 "
