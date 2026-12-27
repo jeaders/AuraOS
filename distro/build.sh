@@ -46,6 +46,7 @@ cp "${SCRIPT_DIR}/packages/base.list" "${BUILD_DIR}/rootfs/usr/share/auraos/pack
 # Step 3: Install packages listed in base.list
 echo "[3/6] Installing packages (this can take a while)..."
 chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
+    set -e
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y \$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
@@ -207,20 +208,21 @@ cp "${SCRIPT_DIR}/boot/grub/grub.cfg" "${ISO_DIR}/boot/grub/grub.cfg"
 cp -r /usr/lib/grub/i386-pc/* "${ISO_DIR}/boot/grub/i386-pc/"
 cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
 
-# Files embedded into the standalone GRUB images (memdisk). Embedding the theme,
-# its background and a font keeps the graphical menu working even before the ISO
-# filesystem is readable.
+# Files embedded into the standalone GRUB images (memdisk). We embed only the
+# theme and its background; the font is NOT embedded because unicode.pf2 is
+# ~2.4 MB and overflows the i386-pc core image (capped at 480 KB -> "core image
+# is too big"). grub-mkstandalone embeds the unicode font by default, so we pass
+# --fonts="" and load the font (plus the theme) from the ISO at runtime via the
+# "search" + "loadfont" logic in boot/grub/grub.cfg.
 GRUB_EMBED=(
     "boot/grub/themes/auraos/theme.txt=${SCRIPT_DIR}/branding/grub/theme.txt"
     "boot/grub/themes/auraos/background.png=${SCRIPT_DIR}/branding/grub-background.png"
 )
-if [ -f /usr/share/grub/unicode.pf2 ]; then
-    GRUB_EMBED+=( "boot/grub/fonts/unicode.pf2=/usr/share/grub/unicode.pf2" )
-fi
 
 grub-mkstandalone \
     -O i386-pc \
     -o "${ISO_DIR}/boot/grub/i386-pc/eltorito.img" \
+    --fonts="" \
     --locales="" \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
@@ -228,6 +230,7 @@ grub-mkstandalone \
 grub-mkstandalone \
     -O x86_64-efi \
     -o "${ISO_DIR}/boot/grub/x86_64-efi/efi.img" \
+    --fonts="" \
     --locales="" \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"

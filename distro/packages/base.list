@@ -25,7 +25,6 @@ tzdata
 ca-certificates
 gnupg
 apt-transport-https
-software-properties-common
 apt-utils
 pkg-config
 build-essential
