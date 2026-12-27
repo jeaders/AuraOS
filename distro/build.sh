@@ -65,12 +65,26 @@ echo "[3/6] Installing packages (this can take a while)..."
 chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     set -e
     export DEBIAN_FRONTEND=noninteractive
-    # Stop grub-pc's postinst from trying to install a bootloader to a disk
-    # inside the build chroot (there is none); Calamares installs GRUB on the
-    # target instead. Guarded so a missing debconf tool cannot abort the build.
+
+    # Refuse every service start/restart inside the build chroot. Without this,
+    # post-install scripts that call invoke-rc.d / deb-systemd-invoke try to
+    # start daemons in an environment with no init, which fails the dpkg
+    # configure phase and aborts apt with exit code 100. policy-rc.d exit 101 is
+    # the standard debootstrap convention meaning \"this action is not allowed\".
+    printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
+    chmod +x /usr/sbin/policy-rc.d
+
+    # Pre-answer debconf questions so noninteractive installs cannot stall or
+    # abort. Guarded: a missing debconf tool must not abort the build.
     if command -v debconf-set-selections >/dev/null 2>&1; then
-        echo 'grub-pc grub-pc/install_devices_empty boolean true' | debconf-set-selections
+        printf '%s\n' \
+            'grub-pc grub-pc/install_devices_empty boolean true' \
+            'locales locales/default_environment_locale select en_US.UTF-8' \
+            'keyboard-configuration keyboard-configuration/layoutcode string it' \
+            'keyboard-configuration keyboard-configuration/modelcode string pc105' \
+            | debconf-set-selections
     fi
+
     apt-get update
     apt-get install -y \$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
     apt-get install -y squashfs-tools live-boot live-config

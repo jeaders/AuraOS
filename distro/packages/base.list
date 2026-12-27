@@ -10,8 +10,12 @@ plymouth
 plymouth-themes
 linux-image-amd64
 linux-headers-amd64
-grub-pc
-grub-efi-amd64
+# GRUB *binaries* only (not the grub-pc/grub-efi-amd64 metapackages): the
+# metapackages' postinst runs grub-install against a disk, which fails inside the
+# build chroot ("no device") and aborts apt with exit code 100. The live system
+# only needs the binaries so Calamares can install GRUB onto the target disk.
+grub-pc-bin
+grub-efi-amd64-bin
 os-prober
 xorg
 xserver-xorg-input-libinput
@@ -97,7 +101,12 @@ firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
 firmware-brcm80211
-firmware-b43-installer
+# firmware-b43-installer is deliberately NOT installed at build time: its
+# postinst downloads the Broadcom firmware from the internet, which is fragile in
+# the CI chroot and can abort apt (exit code 100). Add the b43 firmware offline
+# as an overlay if the MacBook Wi-Fi needs it. firmware-brcm80211 above already
+# covers the brcmfmac-based BCM4xxx chips.
+#firmware-b43-installer
 intel-microcode
 amd64-microcode
 

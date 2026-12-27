@@ -1,0 +1,3 @@
+# Default system locale for AuraOS (read by the shell/PAM via /etc/profile).
+LANG=en_US.UTF-8
+LC_ALL=en_US.UTF-8

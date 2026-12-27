@@ -1,7 +1,5 @@
-# Locale configuration
+# Locale configuration (locale-gen input: "<locale> <charset>" per line only).
+# LANG/LC_ALL do NOT belong here; they live in /etc/default/locale, otherwise
+# locale-gen aborts with "error: Bad entry 'LANG=...'".
 en_US.UTF-8 UTF-8
 it_IT.UTF-8 UTF-8
-
-# Default locale
-LANG=en_US.UTF-8
-LC_ALL=en_US.UTF-8
