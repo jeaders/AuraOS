@@ -86,15 +86,28 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     fi
 
     apt-get update
-    PKGS=\$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -v '^[[:space:]]*\$' | tr '\n' ' ')
-    # Capture the install output: if dpkg/apt aborts (exit 100) we surface the
-    # real error as a GitHub annotation (::error::) so it is visible even when
-    # the raw job log is not accessible.
+
+    # 1) Kernel (and headers) FIRST, in their own transaction. The linux-image
+    #    postinst runs every hook in /etc/kernel/postinst.d/. If grub-common is
+    #    already installed, its zz-update-grub hook runs update-grub ->
+    #    grub-mkconfig/grub-probe, which cannot resolve a device for / inside the
+    #    build chroot and aborts the kernel postinst (apt exit code 100).
+    #    Configuring the kernel before GRUB exists avoids that entirely.
+    rc=0
+    apt-get install -y linux-image-amd64 linux-headers-amd64 > /tmp/apt-kernel.log 2>&1 || rc=\$?
+    if [ \"\$rc\" -ne 0 ]; then
+        echo \"::error::apt kernel install FAILED (rc=\$rc)\"
+        grep -inE 'dpkg: error|run-parts|subprocess returned error|Errors were encountered|cannot find|not mounted|No space left' /tmp/apt-kernel.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+        exit \"\$rc\"
+    fi
+
+    # 2) Everything else in base.list (the kernel packages are already handled).
+    PKGS=\$(grep -v '^#' /usr/share/auraos/packages/base.list | grep -vE '^[[:space:]]*\$|^linux-(image|headers)-amd64\$' | tr '\n' ' ')
     rc=0
     apt-get install -y \$PKGS > /tmp/apt-base.log 2>&1 || rc=\$?
     if [ \"\$rc\" -ne 0 ]; then
         echo \"::error::apt base.list install FAILED (rc=\$rc)\"
-        tail -n 12 /tmp/apt-base.log | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+        grep -inE 'dpkg: error|run-parts|subprocess returned error|Errors were encountered|cannot find|not mounted|No space left' /tmp/apt-base.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
         exit \"\$rc\"
     fi
     apt-get install -y squashfs-tools live-boot live-config
@@ -260,20 +273,37 @@ cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
 
 # Files embedded into the standalone GRUB images (memdisk). We embed only the
 # theme and its background; the font is NOT embedded because unicode.pf2 is
-# ~2.4 MB and overflows the i386-pc core image (capped at 480 KB -> "core image
-# is too big"). grub-mkstandalone embeds the unicode font by default, so we pass
-# --fonts="" and load the font (plus the theme) from the ISO at runtime via the
-# "search" + "loadfont" logic in boot/grub/grub.cfg.
+# ~2.4 MB and overflows the i386-pc core image. grub-mkstandalone embeds the
+# unicode font by default, so we pass --fonts="" and load the font (plus the
+# theme) from the ISO at runtime via the "search" + "loadfont" logic in
+# boot/grub/grub.cfg.
 GRUB_EMBED=(
     "boot/grub/themes/auraos/theme.txt=${SCRIPT_DIR}/branding/grub/theme.txt"
     "boot/grub/themes/auraos/background.png=${SCRIPT_DIR}/branding/grub-background.png"
 )
+
+# grub-mkstandalone pulls in EVERY GRUB module by default, producing a ~2.5 MB
+# core image. The BIOS (i386-pc) core must fit in the x86 real-mode window,
+# hard-capped at 0x78000 (480 KB), so the default build dies with
+# "grub-mkstandalone: error: core image is too big". We therefore whitelist the
+# modules we actually need:
+#   --install-modules: modules copied into the image's memdisk (loadable at boot)
+#   --modules:         modules preloaded directly into the core image itself
+# grub-mkimage resolves each module's dependencies automatically via moddep.lst.
+# The complete module tree is still copied to /boot/grub/i386-pc/ on the ISO
+# (see above), so the insmod calls in boot/grub/grub.cfg can load anything else
+# at run time once "search" has pointed root at the ISO.
+GRUB_BIOS_INSTALL_MODULES="linux normal iso9660 biosdisk memdisk search search_fs_file search_label tar ls png gfxterm gfxmenu all_video part_msdos part_gpt ext2 loopback fat font"
+GRUB_BIOS_CORE_MODULES="linux normal iso9660 biosdisk search search_fs_file part_msdos part_gpt ext2 loopback png gfxterm gfxmenu all_video"
 
 grub-mkstandalone \
     -O i386-pc \
     -o "${ISO_DIR}/boot/grub/i386-pc/eltorito.img" \
     --fonts="" \
     --locales="" \
+    --themes="" \
+    --install-modules="${GRUB_BIOS_INSTALL_MODULES}" \
+    --modules="${GRUB_BIOS_CORE_MODULES}" \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
 
