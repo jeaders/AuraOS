@@ -27,17 +27,23 @@ echo ""
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}"
 
-# Run a command, capturing its output to a log file. On failure, surface the tail
-# of that log as a GitHub ::error:: annotation. The raw job log is not readable
-# without repo-admin rights, and these steps fail with terse exit codes (e.g.
-# xorriso's "SORRY 32"), so the annotation is the only feedback loop available.
+# Run a command, capturing its output to a log file. On failure, surface the
+# decisive lines of that log as GitHub ::error:: annotations. The raw job log is
+# not readable without repo-admin rights, and these steps fail with terse exit
+# codes (e.g. xorriso's "SORRY 32"), so the annotation is the only feedback loop.
+#
+# GitHub keeps only the first ~10 annotations per step, so we must NOT dump the
+# whole tail (the error those tools print last would be truncated away). We emit
+# the high-signal severity lines first, then a few final lines as context.
 run_logged() {
     local label="$1" log="$2"; shift 2
     local rc=0
     "$@" >"${log}" 2>&1 || rc=$?
     if [ "${rc}" -ne 0 ]; then
         echo "::error::${label} failed (rc=${rc})"
-        tail -n 30 "${log}" | while IFS= read -r l; do echo "::error:: ${label}: ${l}"; done
+        grep -iE 'sorry|failure|mishap|fatal|error|cannot|invalid|unable|no such|not found|does not exist|too big|too small|overlap' "${log}" \
+            | tail -n 6 | while IFS= read -r l; do echo "::error:: ${label}: ${l}"; done
+        tail -n 3 "${log}" | while IFS= read -r l; do echo "::error:: ${label} (last): ${l}"; done
     fi
     return "${rc}"
 }
