@@ -75,11 +75,22 @@ jobs:
           echo "ISO: $(du -h "$ISO" | cut -f1)"
 
           # 1. The live payload and the boot menu must be in the ISO9660 tree.
-          listing="$(isoinfo -f -i "$ISO" | tr 'A-Z' 'a-z')"
-          for f in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg; do
-            echo "$listing" | grep -q "$f" || { echo "::error::$f missing from ISO"; exit 1; }
-            echo "OK: $f present"
-          done
+          #    grub-mkrescue writes Rock Ridge names by default, but a plain
+          #    ECMA-119 listing mangles them (e.g. filesystem.squashfs ->
+          #    FILESYSTEM.SQU;1). List every name tree and match tolerant tokens
+          #    so the check does not depend on which one xorriso wrote.
+          listing="$({ isoinfo -f -R -i "$ISO" 2>/dev/null || true
+                       isoinfo -f -J -i "$ISO" 2>/dev/null || true
+                       isoinfo -f    -i "$ISO" 2>/dev/null || true; } | tr 'A-Z' 'a-z')"
+          check() {
+            echo "$listing" | grep -q -- "$1" \
+              || { echo "::error::'$1' missing from the ISO9660 tree"; exit 1; }
+            echo "OK: $1 present"
+          }
+          check "/live/vmlinuz"
+          check "/live/initrd"
+          check "/live/filesystem.squ"
+          check "/boot/grub/grub.cfg"
 
           # 2. Extract the El Torito boot images and assert that at least one is a
           #    FAT EFI System Partition carrying EFI/BOOT/BOOTX64.EFI. This is the
@@ -95,7 +106,7 @@ jobs:
               sudo mount -o loop,ro "$img" /mnt/esp
               if [ -f /mnt/esp/EFI/BOOT/BOOTX64.EFI ]; then
                 esp_ok=1
-                echo "OK: EFI System Partition is FAT and contains EFI/BOOT/BOOTX64.EFI"
+                echo "OK: ESP is FAT and contains EFI/BOOT/BOOTX64.EFI"
               fi
               sudo umount /mnt/esp
             fi
