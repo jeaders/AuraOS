@@ -344,6 +344,11 @@ run_logged "grub-mkstandalone(x86_64-efi)" /tmp/grub-efi.log \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
 
+# -append_partition takes a *disk* path (resolved from the current working
+# directory), unlike -b/-e/-eltorito-catalog which take in-ISO paths. Passing
+# the in-ISO path here made xorriso fail with
+#   libisofs: FAILURE : Cannot open data file for appended partition
+# so we point it at the real file under the ISO staging directory.
 run_logged "xorriso" /tmp/xorriso.log \
     xorriso -as mkisofs \
     -iso-level 3 \
@@ -358,7 +363,7 @@ run_logged "xorriso" /tmp/xorriso.log \
     -eltorito-alt-boot \
     -e boot/grub/x86_64-efi/efi.img \
     -no-emul-boot \
-    -append_partition 2 0xEF boot/grub/x86_64-efi/efi.img \
+    -append_partition 2 0xEF "${ISO_DIR}/boot/grub/x86_64-efi/efi.img" \
     "${ISO_DIR}/"
 
 run_logged "isohybrid" /tmp/isohybrid.log isohybrid --uefi "${ISO_OUTPUT}"
