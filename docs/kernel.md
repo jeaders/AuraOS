@@ -16,9 +16,9 @@ Il kernel di Debian è già configurato per:
 - Audio (ALSA)
 - USB e ACPI (gestione energia)
 
-## Config di riferimento
+## Configurazione del kernel
 
-Nella cartella [`distro/kernel/`](../distro/kernel/) trovi `config`: una **config di riferimento documentata** con le opzioni rilevanti per l'hardware target (early Apple, Broadcom WiFi, DRM/KMS per GPU vecchie, framebuffer). È una nota di riferimento, non una config da compilare.
+AuraOS usa la **config standard del kernel Debian**, che copre già tutto l'hardware target (early Apple, Broadcom WiFi, DRM/KMS per GPU vecchie, framebuffer). Sul sistema installato la trovi in `/boot/config-$(uname -r)`; quella della ISO è la stessa di Debian 13 "trixie". Non c'è una config custom da compilare né da mantenere.
 
 ## Aggiornare il kernel
 
@@ -31,10 +31,12 @@ sudo apt upgrade
 
 ## Firmware e driver
 
-I firmware necessari all'hardware target sono installati dalla `base.list`, ad esempio:
+I firmware necessari all'hardware target sono installati dalla `base.list`:
 - `firmware-linux` / `firmware-linux-nonfree` / `firmware-misc-nonfree`
-- `firmware-brcm80211` / `firmware-b43-installer` (WiFi Broadcom e Apple)
+- `firmware-brcm80211` (WiFi Broadcom, chip brcmfmac)
 - `intel-microcode` / `amd64-microcode`
+
+`firmware-b43-installer` è **volutamente non installato** in build: il suo postinst scarica il firmware Broadcom da internet, operazione fragile nel chroot della CI. Se il WiFi del MacBook (chip BCM43xx legacy) dovesse servirlo, va aggiunto offline come overlay.
 
 ## Note
 

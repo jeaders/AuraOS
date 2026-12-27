@@ -67,6 +67,40 @@ jobs:
         run: |
           chmod +x distro/build.sh
           sudo ./distro/build.sh
+      - name: Verify ISO structure (UEFI FAT ESP + BIOS El Torito + live payload)
+        run: |
+          set -euo pipefail
+          ISO=distro/AuraOS-1.0-amd64.iso
+          [ -f "$ISO" ] || { echo "::error::ISO not produced by build.sh"; exit 1; }
+          echo "ISO: $(du -h "$ISO" | cut -f1)"
+
+          # 1. The live payload and the boot menu must be in the ISO9660 tree.
+          listing="$(isoinfo -f -i "$ISO" | tr 'A-Z' 'a-z')"
+          for f in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg; do
+            echo "$listing" | grep -q "$f" || { echo "::error::$f missing from ISO"; exit 1; }
+            echo "OK: $f present"
+          done
+
+          # 2. Extract the El Torito boot images and assert that at least one is a
+          #    FAT EFI System Partition carrying EFI/BOOT/BOOTX64.EFI. This is the
+          #    exact property that makes the ISO bootable on UEFI-only Macs.
+          rm -rf /tmp/bootimg && mkdir -p /tmp/bootimg
+          xorriso -osirrox on -indev "$ISO" -extract_boot_images /tmp/bootimg >/dev/null
+          esp_ok=0
+          for img in /tmp/bootimg/*; do
+            [ -f "$img" ] || continue
+            echo "boot image: $img -> $(file -b "$img")"
+            if file -b "$img" | grep -qi 'FAT'; then
+              sudo mkdir -p /mnt/esp
+              sudo mount -o loop,ro "$img" /mnt/esp
+              if [ -f /mnt/esp/EFI/BOOT/BOOTX64.EFI ]; then
+                esp_ok=1
+                echo "OK: EFI System Partition is FAT and contains EFI/BOOT/BOOTX64.EFI"
+              fi
+              sudo umount /mnt/esp
+            fi
+          done
+          [ "$esp_ok" = 1 ] || { echo "::error::no FAT ESP with EFI/BOOT/BOOTX64.EFI in the ISO"; exit 1; }
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:

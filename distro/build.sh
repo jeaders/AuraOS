@@ -312,13 +312,15 @@ cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
 #   /boot/grub/fonts + /boot/grub/themes/auraos      branding, loaded at runtime
 #   /boot/grub/{i386-pc,x86_64-efi}/*               modules for runtime insmod
 # grub-mkrescue's core images use the /boot/grub prefix, so they load our
-# /boot/grub/grub.cfg straight from the ISO. Options it does not recognize are
-# forwarded to xorriso's mkisofs emulation, which is how the ISO label stays
-# "AuraOS".
+# /boot/grub/grub.cfg straight from the ISO. We deliberately pass NO extra
+# xorriso options: grub-mkrescue treats every non-option argument as an
+# additional source directory, so a value-taking option like "-volid AuraOS"
+# would make it treat "AuraOS" as a missing source dir and abort. The default
+# ISO volume label is harmless - it is not needed for booting (our grub.cfg
+# locates the media with "search --file /live/vmlinuz").
 run_logged "grub-mkrescue" /tmp/grub-mkrescue.log \
     grub-mkrescue \
     -o "${ISO_OUTPUT}" \
-    -volid "AuraOS" \
     "${ISO_DIR}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"

@@ -31,9 +31,10 @@ initrd /live/initrd.img
 La creazione dell'avvio è gestita da `distro/build.sh`, che:
 
 1. Copia kernel (`vmlinuz`) e initramfs (`initrd.img`) in `/live/`
-2. Crea i binari di avvio con `grub-mkstandalone` per **i386-pc** (BIOS) e **x86_64-efi** (UEFI)
-3. Genera l'ISO con `xorriso` (`-eltorito-boot` per BIOS, `-eltorito-alt-boot` per UEFI)
-4. Rende l'ISO ibrida con le opzioni native GRUB di `xorriso`: `--grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img`, `--grub2-boot-info` e `-efi-boot-part --efi-boot-image` (come `grub-mkrescue`; il vecchio tool esterno `isohybrid` non è compatibile con un'ISO basata su GRUB)
+2. Prepara la directory di staging: menu `/boot/grub/grub.cfg`, tema, font e moduli GRUB
+3. Genera l'**ISO ibrida BIOS + UEFI** con `grub-mkrescue`, che crea automaticamente l'immagine di boot BIOS (El Torito), la **EFI System Partition in FAT** (con `EFI/BOOT/BOOTX64.EFI`) e l'MBR/GPT ibrido per l'avvio da USB
+
+`grub-mkrescue` sostituisce `grub-mkstandalone`: quest'ultimo produce un'immagine binaria PE, **non** un filesystem FAT, quindi l'ESP risultava non avviabile dai Mac UEFI-only. A `grub-mkrescue` non vengono passate opzioni extra: ogni argomento non-opzione viene interpretato come directory sorgente.
 
 ## Note
 
