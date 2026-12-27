@@ -27,6 +27,21 @@ echo ""
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}"
 
+# Run a command, capturing its output to a log file. On failure, surface the tail
+# of that log as a GitHub ::error:: annotation. The raw job log is not readable
+# without repo-admin rights, and these steps fail with terse exit codes (e.g.
+# xorriso's "SORRY 32"), so the annotation is the only feedback loop available.
+run_logged() {
+    local label="$1" log="$2"; shift 2
+    local rc=0
+    "$@" >"${log}" 2>&1 || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        echo "::error::${label} failed (rc=${rc})"
+        tail -n 30 "${log}" | while IFS= read -r l; do echo "::error:: ${label}: ${l}"; done
+    fi
+    return "${rc}"
+}
+
 # Step 1: Create rootfs with debootstrap
 echo "[1/6] Creating root filesystem with debootstrap..."
 debootstrap --arch=amd64 --variant=minbase \
@@ -243,7 +258,8 @@ trap - EXIT
 
 # Build squashfs
 echo "[5/6] Building squashfs..."
-mksquashfs "${BUILD_DIR}/rootfs" "${BUILD_DIR}/filesystem.squashfs" -comp xz -noappend
+run_logged "mksquashfs" /tmp/mksquashfs.log \
+    mksquashfs "${BUILD_DIR}/rootfs" "${BUILD_DIR}/filesystem.squashfs" -comp xz -noappend
 
 # Step 6: Create hybrid BIOS+UEFI ISO
 echo "[6/6] Creating hybrid ISO..."
@@ -301,7 +317,8 @@ GRUB_EMBED=(
 GRUB_BIOS_INSTALL_MODULES="linux normal iso9660 biosdisk memdisk search search_fs_file search_label tar ls png gfxterm gfxmenu all_video part_msdos part_gpt ext2 loopback fat font"
 GRUB_BIOS_CORE_MODULES="linux normal iso9660 biosdisk search search_fs_file part_msdos part_gpt ext2 loopback png gfxterm gfxmenu all_video"
 
-grub-mkstandalone \
+run_logged "grub-mkstandalone(i386-pc)" /tmp/grub-bios.log \
+    grub-mkstandalone \
     -O i386-pc \
     -o "${ISO_DIR}/boot/grub/i386-pc/eltorito.img" \
     --fonts="" \
@@ -312,7 +329,8 @@ grub-mkstandalone \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
 
-grub-mkstandalone \
+run_logged "grub-mkstandalone(x86_64-efi)" /tmp/grub-efi.log \
+    grub-mkstandalone \
     -O x86_64-efi \
     -o "${ISO_DIR}/boot/grub/x86_64-efi/efi.img" \
     --fonts="" \
@@ -320,7 +338,8 @@ grub-mkstandalone \
     "boot/grub/grub.cfg=${SCRIPT_DIR}/boot/grub/grub.cfg" \
     "${GRUB_EMBED[@]}"
 
-xorriso -as mkisofs \
+run_logged "xorriso" /tmp/xorriso.log \
+    xorriso -as mkisofs \
     -iso-level 3 \
     -full-iso9660-filenames \
     -volid "AuraOS" \
@@ -336,7 +355,7 @@ xorriso -as mkisofs \
     -append_partition 2 0xEF boot/grub/x86_64-efi/efi.img \
     "${ISO_DIR}/"
 
-isohybrid --uefi "${ISO_OUTPUT}"
+run_logged "isohybrid" /tmp/isohybrid.log isohybrid --uefi "${ISO_OUTPUT}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
 
