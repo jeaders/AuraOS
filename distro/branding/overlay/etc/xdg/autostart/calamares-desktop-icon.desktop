@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Add Calamares Desktop Icon
+Exec=add-calamares-desktop-icon
+StartupNotify=false
+NoDisplay=true
+# Disabled on purpose: it would drop a second, unbranded "Install Debian"
+# icon on the desktop next to the AuraOS one. AuraOS ships its own, already
+# executable, branded launcher through /etc/skel/Desktop.
+Hidden=true

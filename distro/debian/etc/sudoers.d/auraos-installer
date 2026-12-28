@@ -1,2 +1,4 @@
 # Allow the live user to launch the installer without a password prompt.
-auraos ALL=(root) NOPASSWD: /usr/bin/calamares
+# SETENV is required because the launcher uses "sudo -E" to keep DISPLAY and
+# XAUTHORITY so the root Calamares process can draw on the live desktop.
+auraos ALL=(root) NOPASSWD: SETENV: /usr/bin/calamares

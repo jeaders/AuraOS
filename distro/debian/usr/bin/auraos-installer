@@ -1,0 +1,23 @@
+#!/bin/sh
+# AuraOS installer launcher.
+#
+# Starts Calamares from the live LXQt session with the privileges it needs.
+# Calamares runs as root but must draw on the live user's X display, so we
+# (1) let the root X client connect to that display and (2) run it through
+# sudo, which the NOPASSWD rule in /etc/sudoers.d/auraos-installer allows
+# without a password prompt (a launcher has no TTY to answer one).
+#
+# This is the single, canonical way to start the installer: the desktop icon,
+# the application menu entry and the command line all go through it.
+set -e
+
+# Grant the root client access to the current display. Best effort: on a
+# session that already authorises root this is a no-op, and if xhost is not
+# installed the sudo -E below still authenticates through XAUTHORITY.
+if command -v xhost >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+    xhost +SI:localuser:root >/dev/null 2>&1 || true
+fi
+
+# -E keeps DISPLAY and XAUTHORITY; without them the root Calamares process
+# could not open a window on the live session's X server.
+exec sudo -E /usr/bin/calamares "$@"

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Debian
+Name[en]=Install Debian
+GenericName=Calamares Installer
+Comment=Hidden: AuraOS ships a single, branded installer entry ("Installa AuraOS").
+Exec=calamares-install-debian
+Icon=install-debian
+Terminal=false
+Categories=System;
+NoDisplay=true
