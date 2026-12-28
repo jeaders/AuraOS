@@ -74,22 +74,28 @@ jobs:
           sudo ./distro/build.sh
       - name: Verify ISO structure (live payload + UEFI FAT ESP)
         run: |
-          # NOTE: intentionally no "set -e". Every assertion sets an explicit
-          # failure flag so that ALL diagnostics (file listings, boot-image
-          # types) are printed before we exit non-zero. The raw job log is not
-          # readable without repo-admin rights, so this step must be
+          # NOTE: intentionally no "set -e", and never feed "grep -q" through a
+          # pipe while pipefail is on: "echo $big | grep -qF pattern" makes grep
+          # exit on its first match and echo die of SIGPIPE (exit 141), which
+          # pipefail turns into a FALSE "missing" result. That is exactly what
+          # made all four payload checks fail while the ISO was in fact fine.
+          # The checkset below uses shell case-matching instead, which cannot
+          # short-circuit.
+          #
+          # Every assertion sets an explicit failure flag so that ALL
+          # diagnostics are printed before we exit non-zero. The raw job log is
+          # not readable without repo-admin rights, so this step must be
           # self-diagnosing from the annotations alone.
           set -uo pipefail
           ISO=distro/AuraOS-1.0-amd64.iso
           [ -f "$ISO" ] || { echo "::error::ISO not produced by build.sh"; exit 1; }
           echo "ISO: $(du -h "$ISO" | cut -f1)"
 
-          # 1. List the ISO9660 tree (always, grouped) and match tolerant tokens.
-          #    Different tools render names differently: isoinfo with Rock Ridge
-          #    gives "/live/vmlinuz", plain ECMA-119 gives "LIVE/VMLINUZ;1", and
+          # 1. Build a normalised listing of the ISO9660 tree. Different tools
+          #    render names differently: isoinfo with Rock Ridge gives
+          #    "/live/vmlinuz", plain ECMA-119 gives "LIVE/VMLINUZ;1", and
           #    xorriso prints "/live/vmlinuz". Normalise all of them (lowercase,
-          #    drop a leading -/./ , drop the ";1" version suffix) so the check
-          #    does not depend on which listing format we get.
+          #    drop a leading -/./, drop the ";1" version suffix).
           echo "::group::ISO9660 file list"
           isoinfo -f -R -i "$ISO" 2>/dev/null            || true
           xorriso -indev "$ISO" -find / -type f 2>/dev/null || true
@@ -101,12 +107,12 @@ jobs:
                      | tr 'A-Z' 'a-z' | sed -e 's/;1$//' -e 's#^[-./]*##')"
           fail=0
           check() {
-            if echo "$listing" | grep -qF -- "$1"; then
-              echo "OK: $1 present"
-            else
-              echo "::error::'$1' missing from the ISO9660 tree"
-              fail=1
-            fi
+            case "$listing" in
+              *"$1"*)
+                echo "OK: $1 present" ;;
+              *)
+                echo "::error::'$1' missing from the ISO9660 tree"; fail=1 ;;
+            esac
           }
           check "live/vmlinuz"
           check "live/initrd"
@@ -117,8 +123,10 @@ jobs:
           # 2. Extract the El Torito boot images and assert that at least one is a
           #    FAT EFI System Partition carrying EFI/BOOT/BOOTX64.EFI. That is the
           #    exact property that makes the ISO bootable on UEFI-only Macs.
-          #    We do NOT loop-mount (needs root and can be flaky on the runner);
-          #    mtools reads the FAT image directly, with a raw-string fallback.
+          #    We do NOT loop-mount (needs root and can be flaky on the runner):
+          #    "file" classifies the image and a raw ASCII scan finds the FAT
+          #    directory entry "BOOTX64 EFI". No pipelines here, so pipefail
+          #    cannot produce a false negative.
           rm -rf /tmp/bootimg && mkdir -p /tmp/bootimg
           echo "::group::El Torito boot images"
           xorriso -osirrox on -indev "$ISO" -extract_boot_images /tmp/bootimg || true
@@ -127,10 +135,13 @@ jobs:
           esp_ok=0
           for img in /tmp/bootimg/*; do
             [ -f "$img" ] || continue
-            echo "boot image: $img -> $(file -b "$img")"
-            file -b "$img" | grep -qi 'FAT' || continue
-            if MTOOLS_SKIP_CHECK=1 mdir -i "$img" -/ :: 2>/dev/null | grep -qi 'BOOTX64' \
-               || grep -aqi 'BOOTX64' "$img"; then
+            ftype="$(file -b "$img" 2>/dev/null || true)"
+            echo "boot image: $img -> $ftype"
+            case "$ftype" in
+              *FAT*|*fat*) ;;
+              *) continue ;;
+            esac
+            if grep -aqi 'BOOTX64' "$img"; then
               esp_ok=1
               echo "OK: $img is a FAT ESP containing EFI/BOOT/BOOTX64.EFI"
             fi
