@@ -355,7 +355,27 @@ EOF
 # the uncompressed image runs into; the matching decompressor is embedded
 # automatically. Video modules are deliberately NOT embedded: /boot/grub/grub.cfg
 # loads them from the ISO with "insmod all_video".
+# Keep only the requested modules that actually exist for the target. The
+# module sets differ per target and per distribution: for example "efi_uga"
+# (the 32-bit EFI video driver) is shipped for i386-efi but NOT for x86_64-efi,
+# and asking grub-mkimage for a module that is not installed aborts the whole
+# build with
+#   grub-mkimage: error: cannot open `.../efi_uga.mod': No such file or directory
+# "all_video" already pulls in every video driver the target provides, so a
+# driver that is absent here is harmless instead of fatal.
+grub_modules() {
+    local dir="$1"; shift
+    local m out=""
+    for m in "$@"; do
+        if [ -f "${dir}/${m}.mod" ]; then
+            out="${out} ${m}"
+        fi
+    done
+    printf '%s' "${out}"
+}
+
 BIOS_MODULES="biosdisk iso9660 part_msdos part_gpt fat ext2 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot"
+BIOS_MODULES="$(grub_modules /usr/lib/grub/i386-pc ${BIOS_MODULES})"
 grub-mkimage -O i386-pc-eltorito -C auto -o "${BUILD_DIR}/eltorito.img" \
     -d /usr/lib/grub/i386-pc -p /boot/grub -c "${EARLY_CFG}" \
     ${BIOS_MODULES}
@@ -364,16 +384,18 @@ grub-mkimage -O i386-pc-eltorito -C auto -o "${BUILD_DIR}/eltorito.img" \
 # 2008 on and all 64-bit PCs); BOOTIA32.EFI is only a fallback for the rare
 # 32-bit-EFI machines and is produced best-effort.
 EFI_MODULES="part_msdos part_gpt fat ext2 iso9660 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot efi_gop efi_uga all_video font gfxterm png"
+EFI_MODULES_X64="$(grub_modules /usr/lib/grub/x86_64-efi ${EFI_MODULES})"
 grub-mkimage -O x86_64-efi -C auto -o "${BUILD_DIR}/BOOTX64.EFI" \
     -d /usr/lib/grub/x86_64-efi -p /boot/grub -c "${EARLY_CFG}" \
-    ${EFI_MODULES}
+    ${EFI_MODULES_X64}
 
 if [ -d /usr/lib/grub/i386-efi ]; then
     mkdir -p "${ISO_DIR}/boot/grub/i386-efi"
     cp -r /usr/lib/grub/i386-efi/* "${ISO_DIR}/boot/grub/i386-efi/"
+    EFI_MODULES_IA32="$(grub_modules /usr/lib/grub/i386-efi ${EFI_MODULES})"
     grub-mkimage -O i386-efi -C auto -o "${BUILD_DIR}/BOOTIA32.EFI" \
         -d /usr/lib/grub/i386-efi -p /boot/grub -c "${EARLY_CFG}" \
-        ${EFI_MODULES} || echo "WARNING: 32-bit EFI image not built; only 64-bit UEFI is supported"
+        ${EFI_MODULES_IA32} || echo "WARNING: 32-bit EFI image not built; only 64-bit UEFI is supported"
 fi
 
 # EFI System Partition: a plain FAT16 image holding /EFI/BOOT/BOOTX64.EFI.
