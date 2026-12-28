@@ -1,0 +1,20 @@
+[Unit]
+Description=AuraOS: install missing hardware firmware (best effort)
+Documentation=man:isenkram-autoinstall-firmware(1)
+# Needs working repositories, which need the network. Wants (not Requires) so a
+# machine without any network at first boot still comes up normally.
+Wants=network-online.target
+After=network-online.target
+# Run only once per installed system, and never on the live medium.
+ConditionPathExists=!/var/lib/auraos/firmware-done
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/auraos-firmware-setup.sh
+# Never let a slow download hold up the boot beyond this bound.
+TimeoutStartSec=600
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

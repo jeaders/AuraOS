@@ -12,6 +12,14 @@ ISO_OUTPUT="${SCRIPT_DIR}/AuraOS-1.0-amd64.iso"
 RELEASE="trixie"
 MIRROR="http://deb.debian.org/debian"
 
+# Extra desktop apps that Debian does not package, taken from upstream and
+# pinned by URL + SHA-256 (see step 3a). Hypnotix, the IPTV player, lives in the
+# Linux Mint repository; circle-flags-svg is its only dependency Debian lacks.
+HYPNOTIX_DEB_URL="https://packages.linuxmint.com/pool/main/h/hypnotix/hypnotix_5.13_all.deb"
+HYPNOTIX_DEB_SHA256="8f3c8ec144f3cd7287ba0c8c71695b4505f734debd7d63a4cc1b9be2360e53f2"
+CIRCLE_FLAGS_DEB_URL="https://packages.linuxmint.com/pool/main/c/circle-flags/circle-flags-svg_2.7.0_all.deb"
+CIRCLE_FLAGS_DEB_SHA256="69eb7cd284ab229b004a36a01404ff9dd4536c30fa4207f453eeebaa545bfade"
+
 if [ "${EUID}" -ne 0 ]; then
     echo "Please run as root: sudo $0"
     exit 1
@@ -141,6 +149,49 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     rm -rf /var/lib/apt/lists/*
 "
 
+# Step 3a: Install the extra desktop apps Debian does not package (Hypnotix).
+#
+# Hypnotix (the IPTV player) only exists in the Linux Mint repository, and its
+# one dependency Debian lacks (circle-flags-svg) comes from there too. Both are
+# pinned by URL + SHA-256 declared at the top of this script: a checksum
+# mismatch aborts the build instead of installing a tampered/unexpected package.
+# The .debs are fetched on the host (which has curl + network) and installed
+# inside the chroot, whose base.list dependencies are already satisfied, so the
+# install works offline.
+echo "[3/6] Installing extra desktop apps (Hypnotix)..."
+EXTRA_DEB_DIR="${BUILD_DIR}/extra-debs"
+mkdir -p "${EXTRA_DEB_DIR}"
+
+fetch_and_verify() {
+    local url="$1" sha="$2" name
+    name="$(basename "${url}")"
+    if [ ! -f "${EXTRA_DEB_DIR}/${name}" ]; then
+        curl -fsSL --retry 3 -o "${EXTRA_DEB_DIR}/${name}" "${url}"
+    fi
+    echo "${sha}  ${EXTRA_DEB_DIR}/${name}" | sha256sum -c - \
+        || { echo "::error::checksum mismatch for ${name} (expected ${sha})"; exit 1; }
+}
+
+fetch_and_verify "${HYPNOTIX_DEB_URL}" "${HYPNOTIX_DEB_SHA256}"
+fetch_and_verify "${CIRCLE_FLAGS_DEB_URL}" "${CIRCLE_FLAGS_DEB_SHA256}"
+
+# The chroot cannot see ${BUILD_DIR}, so stage the packages under its /tmp.
+mkdir -p "${ROOTFS}/tmp/auraos-extra"
+cp "${EXTRA_DEB_DIR}/"*.deb "${ROOTFS}/tmp/auraos-extra/"
+chroot "${ROOTFS}" /bin/bash -c "
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+    rc=0
+    apt-get install -y /tmp/auraos-extra/*.deb > /tmp/apt-extra.log 2>&1 || rc=\$?
+    if [ \"\$rc\" -ne 0 ]; then
+        echo \"::error::apt extra packages install FAILED (rc=\$rc)\"
+        grep -inE 'dpkg: error|subprocess returned error|Errors were encountered|unmet dependenc|not going to be installed|no installation candidate' /tmp/apt-extra.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+        exit \"\$rc\"
+    fi
+    rm -rf /tmp/auraos-extra
+    apt-get clean
+"
+
 # Step 3b: Apply AuraOS branding.
 # Runs AFTER the package install (step 3) so our files win over the
 # package-provided defaults, and BEFORE initramfs generation (step 4) and the
@@ -175,6 +226,17 @@ install -Dm644 "${SCRIPT_DIR}/branding/plymouth/logo.png" \
 # hicolor icon theme, otherwise the desktop/menu falls back to a generic icon.
 install -Dm644 "${SCRIPT_DIR}/branding/logo.png" \
     "${ROOTFS}/usr/share/icons/hicolor/256x256/apps/auraos.png"
+
+# Scripts that must be executable. Their mode is not guaranteed by the source
+# tree or by the copy above, and a non-executable installer launcher is exactly
+# the "Installa AuraOS does nothing" bug we are fixing here.
+chmod 0755 "${ROOTFS}/usr/bin/auraos-installer"
+chmod 0755 "${ROOTFS}/usr/local/bin/auraos-firmware-setup.sh"
+# The desktop launcher lives in /etc/skel so every new user gets it, and LXQt
+# (like Xfce) refuses to start a launcher that is not marked executable.
+if [ -f "${ROOTFS}/etc/skel/Desktop/auraos-installer.desktop" ]; then
+    chmod 0755 "${ROOTFS}/etc/skel/Desktop/auraos-installer.desktop"
+fi
 
 # /etc/os-release must be the canonical symlink to /usr/lib/os-release.
 ln -sf ../usr/lib/os-release "${ROOTFS}/etc/os-release"
@@ -252,6 +314,9 @@ HOSTSEOF
     # zram compressed swap: essential on the 2 GB target machines. The unit is
     # shipped by zram-tools and reads /etc/default/zramswap (see distro/debian/etc).
     enable_if_present zramswap.service
+    # One-shot first-boot service (AuraOS overlay) that installs any firmware the
+    # image is missing via isenkram, so Wi-Fi/GPU work on the installed system.
+    enable_if_present auraos-firmware.service
 
     # lxqt may pull in SDDM (through its theme package); make sure LightDM is
     # the only active display manager so the greeter and autologin config apply.

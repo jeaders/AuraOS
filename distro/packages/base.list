@@ -26,6 +26,12 @@ xserver-xorg-input-libinput
 # x11-utils ships xdpyinfo, which /etc/X11/Xsession.d/50-auraos-hidpi uses to
 # detect the screen DPI and pick the right display scale factor.
 x11-utils
+# xhost, used by the installer launcher to let the root Calamares client draw
+# on the live session's X server.
+x11-xserver-utils
+# rfkill controls the Wi-Fi/Bluetooth radio switch present on laptops; needed so
+# Wi-Fi is not left soft-blocked in the installed system.
+rfkill
 lightdm
 lightdm-gtk-greeter
 sudo
@@ -50,6 +56,9 @@ lxqt-archiver
 qps
 pavucontrol-qt
 screengrab
+# Icon theme: distro-consistent, modern flat icons (also referenced by the
+# AuraOS LXQt theme in distro/branding/overlay/etc/xdg/lxqt/lxqt.conf).
+papirus-icon-theme
 
 # --- Installer ---
 calamares
@@ -100,6 +109,27 @@ usbutils
 smartmontools
 ncdu
 rclone
+# isenkram-cli ships isenkram-autoinstall-firmware, which detects the hardware
+# and installs the matching firmware packages. It is run once after the first
+# boot of an installed system (see the auraos-firmware.service overlay) to pick
+# up any firmware not shipped in this image.
+isenkram-cli
+
+# --- IPTV: Hypnotix (preinstalled) ---
+# Hypnotix is not packaged in Debian; build.sh fetches the upstream Linux Mint
+# .deb files (hypnotix + circle-flags-svg), verifies them by SHA-256 and
+# installs them. Everything listed below is its Debian-side dependency set, so
+# the local .debs install cleanly inside the chroot.
+gir1.2-xapp-1.0
+xapps-common
+dconf-gsettings-backend
+python3-gi
+python3-gi-cairo
+python3-requests
+python3-setproctitle
+python3-unidecode
+libmpv2
+yt-dlp
 
 # --- Live boot ---
 live-boot
@@ -117,6 +147,14 @@ firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
 firmware-brcm80211
+# Wi-Fi firmware for the common laptop chipsets. These are installed so Wi-Fi
+# works in the INSTALLED system without any post-install download: Calamares
+# copies this whole rootfs to the disk, so whatever firmware is here is there
+# too. (The live session does not need them - the user only cares about Wi-Fi
+# once the system is installed.)
+firmware-iwlwifi
+firmware-atheros
+firmware-realtek
 # firmware-b43-installer is deliberately NOT installed at build time: its
 # postinst downloads the Broadcom firmware from the internet, which is fragile in
 # the CI chroot and can abort apt (exit code 100). Add the b43 firmware offline
