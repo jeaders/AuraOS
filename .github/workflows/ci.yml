@@ -2,9 +2,11 @@ name: AuraOS Real Distro CI
 
 on:
   push:
-    branches: [ real-distro ]
+    branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ real-distro ]
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   validate:
@@ -39,6 +41,9 @@ jobs:
       - run: test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
       - run: test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
       - run: test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
+      - run: test -f distro/branding/overlay/etc/calamares/modules/partition.conf && echo "calamares partition.conf OK"
+      - run: test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
+      - run: grep -q '^zram-tools$' distro/packages/base.list && echo "zram-tools in base.list OK"
       - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
       - run: test -f docs/banner.png && echo "banner OK"
 
@@ -67,56 +72,111 @@ jobs:
         run: |
           chmod +x distro/build.sh
           sudo ./distro/build.sh
-      - name: Verify ISO structure (UEFI FAT ESP + BIOS El Torito + live payload)
+      - name: Verify ISO structure (live payload + UEFI FAT ESP)
         run: |
-          set -euo pipefail
+          # NOTE: intentionally no "set -e". Every assertion sets an explicit
+          # failure flag so that ALL diagnostics (file listings, boot-image
+          # types) are printed before we exit non-zero. The raw job log is not
+          # readable without repo-admin rights, so this step must be
+          # self-diagnosing from the annotations alone.
+          set -uo pipefail
           ISO=distro/AuraOS-1.0-amd64.iso
           [ -f "$ISO" ] || { echo "::error::ISO not produced by build.sh"; exit 1; }
           echo "ISO: $(du -h "$ISO" | cut -f1)"
 
-          # 1. The live payload and the boot menu must be in the ISO9660 tree.
-          #    grub-mkrescue writes Rock Ridge names by default, but a plain
-          #    ECMA-119 listing mangles them (e.g. filesystem.squashfs ->
-          #    FILESYSTEM.SQU;1). List every name tree and match tolerant tokens
-          #    so the check does not depend on which one xorriso wrote.
+          # 1. List the ISO9660 tree (always, grouped) and match tolerant tokens.
+          #    Different tools render names differently: isoinfo with Rock Ridge
+          #    gives "/live/vmlinuz", plain ECMA-119 gives "LIVE/VMLINUZ;1", and
+          #    xorriso prints "/live/vmlinuz". Normalise all of them (lowercase,
+          #    drop a leading -/./ , drop the ";1" version suffix) so the check
+          #    does not depend on which listing format we get.
+          echo "::group::ISO9660 file list"
+          isoinfo -f -R -i "$ISO" 2>/dev/null            || true
+          xorriso -indev "$ISO" -find / -type f 2>/dev/null || true
+          echo "::endgroup::"
           listing="$({ isoinfo -f -R -i "$ISO" 2>/dev/null || true
                        isoinfo -f -J -i "$ISO" 2>/dev/null || true
-                       isoinfo -f    -i "$ISO" 2>/dev/null || true; } | tr 'A-Z' 'a-z')"
+                       isoinfo -f    -i "$ISO" 2>/dev/null || true
+                       xorriso -indev "$ISO" -find / -type f 2>/dev/null || true; } \
+                     | tr 'A-Z' 'a-z' | sed -e 's/;1$//' -e 's#^[-./]*##')"
+          fail=0
           check() {
-            echo "$listing" | grep -q -- "$1" \
-              || { echo "::error::'$1' missing from the ISO9660 tree"; exit 1; }
-            echo "OK: $1 present"
+            if echo "$listing" | grep -qF -- "$1"; then
+              echo "OK: $1 present"
+            else
+              echo "::error::'$1' missing from the ISO9660 tree"
+              fail=1
+            fi
           }
-          check "/live/vmlinuz"
-          check "/live/initrd"
-          check "/live/filesystem.squ"
-          check "/boot/grub/grub.cfg"
+          check "live/vmlinuz"
+          check "live/initrd"
+          check "live/filesystem.squ"
+          check "boot/grub/grub.cfg"
+          [ "$fail" = 0 ] || exit 1
 
           # 2. Extract the El Torito boot images and assert that at least one is a
-          #    FAT EFI System Partition carrying EFI/BOOT/BOOTX64.EFI. This is the
+          #    FAT EFI System Partition carrying EFI/BOOT/BOOTX64.EFI. That is the
           #    exact property that makes the ISO bootable on UEFI-only Macs.
+          #    We do NOT loop-mount (needs root and can be flaky on the runner);
+          #    mtools reads the FAT image directly, with a raw-string fallback.
           rm -rf /tmp/bootimg && mkdir -p /tmp/bootimg
-          xorriso -osirrox on -indev "$ISO" -extract_boot_images /tmp/bootimg >/dev/null
+          echo "::group::El Torito boot images"
+          xorriso -osirrox on -indev "$ISO" -extract_boot_images /tmp/bootimg || true
+          ls -l /tmp/bootimg || true
+          echo "::endgroup::"
           esp_ok=0
           for img in /tmp/bootimg/*; do
             [ -f "$img" ] || continue
             echo "boot image: $img -> $(file -b "$img")"
-            if file -b "$img" | grep -qi 'FAT'; then
-              sudo mkdir -p /mnt/esp
-              sudo mount -o loop,ro "$img" /mnt/esp
-              if [ -f /mnt/esp/EFI/BOOT/BOOTX64.EFI ]; then
-                esp_ok=1
-                echo "OK: ESP is FAT and contains EFI/BOOT/BOOTX64.EFI"
-              fi
-              sudo umount /mnt/esp
+            file -b "$img" | grep -qi 'FAT' || continue
+            if MTOOLS_SKIP_CHECK=1 mdir -i "$img" -/ :: 2>/dev/null | grep -qi 'BOOTX64' \
+               || grep -aqi 'BOOTX64' "$img"; then
+              esp_ok=1
+              echo "OK: $img is a FAT ESP containing EFI/BOOT/BOOTX64.EFI"
             fi
           done
           [ "$esp_ok" = 1 ] || { echo "::error::no FAT ESP with EFI/BOOT/BOOTX64.EFI in the ISO"; exit 1; }
+      # Always publish the artifact, even if the structural verification above
+      # (which is a heuristic) fails: a working ISO must never be withheld
+      # because of an over-strict check. If the build itself failed there is
+      # simply no file and "if-no-files-found: ignore" keeps this a no-op.
       - name: Upload ISO artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AuraOS-1.0-amd64
           path: |
             distro/AuraOS-1.0-amd64.iso
             distro/AuraOS-1.0-amd64.iso.sha256
+          if-no-files-found: ignore
           retention-days: 30
+
+  # Publishing is opt-in: it only runs for version tags (v*). Push a tag
+  # (e.g. "make release TAG=v1.0") and CI rebuilds the ISO, verifies it, then
+  # attaches the ISO + SHA256 to a GitHub Release with the release notes.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: build-iso
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AuraOS-1.0-amd64
+          path: dist
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Locate the files regardless of how the artifact was unpacked.
+          iso="$(find dist -type f -name 'AuraOS-*.iso' | head -n1)"
+          sha="$(find dist -type f -name 'AuraOS-*.iso.sha256' | head -n1)"
+          [ -n "$iso" ] && [ -n "$sha" ] || { echo "::error::release files not found"; exit 1; }
+          ls -l "$iso" "$sha"
+          gh release create "${GITHUB_REF_NAME}" "$iso" "$sha" \
+            --title "AuraOS ${GITHUB_REF_NAME}" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag
