@@ -18,11 +18,14 @@ Thumbs.db
 *.fd
 *~
 
-# Desktop web (prodotto personale, fuori da questa repo)
-desktop/
-main.js
-preload.js
-package.json
+# Desktop web (prodotto personale, fuori da questa repo).
+# Ancorati alla root: senza lo "/" iniziale, con core.ignorecase=true (repo
+# creato su macOS) la regola "desktop/" catturerebbe anche le directory
+# distro/debian/etc/skel/Desktop/ e distro/.../applications.
+/desktop/
+/main.js
+/preload.js
+/package.json
 
 # Trascrizioni di sviluppo (analisi AI tenute solo in locale, non fanno parte
 # della distro e non devono finire nella repo pubblica)
