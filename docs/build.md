@@ -18,9 +18,6 @@ sudo apt-get install -y \
     squashfs-tools \
     genisoimage \
     grub-common \
-    grub-pc-bin \
-    grub-efi-amd64-bin \
-    grub-efi-ia32-bin \
     fonts-dejavu-core \
     xorriso \
     syslinux-utils \
@@ -31,9 +28,17 @@ sudo apt-get install -y \
     mtools
 ```
 
-- `grub-common` fornisce `grub-mkfont` (font grande del menu), `grub-efi-ia32-bin`
-  il core `i386-efi` per `BOOTIA32.EFI`, `fonts-dejavu-core` il TrueType da cui
-  nasce il font, `genisoimage` fornisce `isoinfo` usato dalla verifica in CI.
+- `grub-common` fornisce `grub-mkfont` (font grande del menu) e
+  `/usr/share/grub/unicode.pf2`, `fonts-dejavu-core` il TrueType da cui nasce il
+  font, `genisoimage` fornisce `isoinfo` usato dalla verifica in CI.
+
+> I core GRUB (`BOOTX64.EFI`, `eltorito.img`, …) **non** vengono presi dal GRUB
+> dell'host ma da quello **della rootfs** (Debian trixie, GRUB 2.12). L'host
+> (es. il runner Ubuntu con GRUB 2.14) ha rimosso il driver video `efi_uga` che
+> serve al MacBook late 2008: la build usa quindi il GRUB installato nella rootfs
+> da `distro/packages/base.list` (`grub-pc-bin`, `grub-efi-amd64-bin`,
+> `grub-efi-ia32-bin`), garantendo una ISO che avvia sia i Mac/PC con GOP sia
+> quelli più vecchi con solo UGA. Vedi [`docs/grub.md`](grub.md).
 
 Questi sono gli stessi pacchetti installati dalla CI (`.github/workflows/ci.yml`).
 

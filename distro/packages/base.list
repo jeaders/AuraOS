@@ -16,6 +16,10 @@ linux-headers-amd64
 # only needs the binaries so Calamares can install GRUB onto the target disk.
 grub-pc-bin
 grub-efi-amd64-bin
+# i386-efi core for BOOTIA32.EFI (32-bit-EFI machines). build.sh now takes every
+# GRUB artifact from this rootfs, so this must be installed here - the build host
+# no longer provides the modules.
+grub-efi-ia32-bin
 os-prober
 xorg
 xserver-xorg-input-libinput

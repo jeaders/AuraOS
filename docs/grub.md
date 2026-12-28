@@ -38,7 +38,8 @@ La creazione dell'avvio è gestita da `distro/build.sh`, che:
 3. Genera il font grande del menu (`boot/grub/fonts/auraos.pf2`) da un TrueType
    con `grub-mkfont` (pacchetto `grub-common`); se non è possibile, il menu usa
    il font Unifont incluso
-4. Costruisce i core GRUB con `grub-mkimage`:
+4. Costruisce i core GRUB con `grub-mkimage`, usando il **GRUB della rootfs
+   (Debian trixie, GRUB 2.12)** e non quello della macchina di build:
    - **BIOS**: `-O i386-pc-eltorito` → `eltorito.img` (avvio BIOS/CD e USB)
    - **UEFI 64-bit**: `-O x86_64-efi` → `BOOTX64.EFI` (tutti i Mac dal late 2008
      e tutti i PC a 64-bit)
@@ -49,6 +50,19 @@ La creazione dell'avvio è gestita da `distro/build.sh`, che:
    `-b …/eltorito.img` (El Torito BIOS), `-efi-boot …/efi.img -efi-boot-part
    --efi-boot-image` (ESP promossa a partizione EFI GPT) e `--grub2-mbr …/
    boot_hybrid.img` (MBR/GPT ibrido per l'avvio da USB)
+
+> **Perché il GRUB viene preso dalla rootfs e non dall'host?** Il MacBook late
+> 2008 è una macchina **EFI 1.10 senza GOP**: può disegnare solo tramite **UGA**.
+> GRUB **2.14** ha rimosso il driver UGA (`efi_uga`), quindi un `BOOTX64.EFI`
+> costruito con il GRUB dell'host (Ubuntu/GRUB 2.14 in CI) non ha alcun backend
+> video su quel Mac → **schermo nero**, mentre i Mac più recenti (con GOP)
+> continuano a funzionare. Debian trixie (GRUB **2.12**) include invece
+> `efi_uga` per `x86_64-efi` ([Debian bug #1146562](https://bugs.debian.org/1146562)),
+> e `base.list` installa `grub-*-bin` nella rootfs. La build prende quindi ogni
+> artefatto GRUB dalla rootfs: l'immagine risultante contiene **sia `efi_gop`
+> (Mac/PC nuovi) sia `efi_uga` (Mac pre-2009)**, così **una sola ISO** avvia tutti
+> i modelli. La build fallisce con un errore esplicito se `efi_uga` non finisce
+> nell'immagine, per non rispedire mai più uno schermo nero silenzioso.
 
 > **Perché non `grub-mkrescue`?** `grub-mkrescue` crea la ESP come immagine
 > **FAT12** da 2.88 MB. Il firmware dei Mac Intel più vecchi (il MacBook late

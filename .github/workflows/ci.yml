@@ -70,17 +70,17 @@ jobs:
         run: |
           sudo apt-get update
           # genisoimage is kept for "isoinfo", used by the ISO verification
-          # step below. grub-common ships grub-mkfont (large menu font);
-          # grub-efi-ia32-bin ships the i386-efi core used for BOOTIA32.EFI;
+          # step below. Only grub-common is needed on the host: it ships
+          # grub-mkfont (large menu font) and /usr/share/grub/unicode.pf2. The
+          # GRUB core images and modules are taken from the trixie rootfs built
+          # by build.sh (GRUB 2.12, which still ships efi_uga for the MacBook
+          # late 2008), NOT from this runner's GRUB 2.14 (which dropped UGA).
           # fonts-dejavu-core is the TrueType source grub-mkfont renders from.
           sudo apt-get install -y \
             debootstrap \
             squashfs-tools \
             genisoimage \
             grub-common \
-            grub-pc-bin \
-            grub-efi-amd64-bin \
-            grub-efi-ia32-bin \
             fonts-dejavu-core \
             xorriso \
             syslinux-utils \

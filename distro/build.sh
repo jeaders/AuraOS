@@ -333,9 +333,21 @@ cp "${initrd[0]}" "${ISO_DIR}/live/initrd.img"
 cp "${BUILD_DIR}/filesystem.squashfs" "${ISO_DIR}/live/"
 cp "${SCRIPT_DIR}/boot/grub/grub.cfg" "${ISO_DIR}/boot/grub/grub.cfg"
 
+# The GRUB toolchain is taken from the target rootfs (Debian trixie, GRUB 2.12),
+# NOT from the build host (the CI runner is Ubuntu with GRUB 2.14). GRUB 2.14
+# removed the UGA video driver (efi_uga): the MacBook late 2008 is an EFI 1.10
+# machine with no GOP, so it can only draw through UGA. Building the EFI core
+# from the host's modules therefore produced a BOOTX64.EFI with no usable video
+# backend - a black screen on that Mac - while newer GOP Macs kept booting.
+# trixie's GRUB 2.12 still ships efi_uga for x86_64-efi (Debian bug #1146562) and
+# base.list installs grub-*-bin in the rootfs, so every GRUB artifact is taken
+# from there. The resulting image carries both efi_gop (newer Macs/PCs) and
+# efi_uga (old Apple EFI), so one ISO boots everywhere.
+GRUB_LIB="${ROOTFS}/usr/lib/grub"
+
 # GRUB modules for the "insmod" lines in /boot/grub/grub.cfg.
-cp -r /usr/lib/grub/i386-pc/*    "${ISO_DIR}/boot/grub/i386-pc/"
-cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
+cp -r "${GRUB_LIB}/i386-pc/"*    "${ISO_DIR}/boot/grub/i386-pc/"
+cp -r "${GRUB_LIB}/x86_64-efi/"* "${ISO_DIR}/boot/grub/x86_64-efi/"
 
 # Embedded "early config" compiled into every GRUB core. It finds the live media
 # by the one payload file only AuraOS ships, then points the prefix at the ISO's
@@ -347,22 +359,29 @@ search --no-floppy --set=root --file /live/vmlinuz
 set prefix=($root)/boot/grub
 EOF
 
-# BIOS El Torito core image (loaded by the PC-BIOS CD/USB boot emulation on the
-# older PCs). This is the same call grub-mkrescue makes internally:
-#   grub-mkimage --format i386-pc-eltorito --prefix /boot/grub --config <early>
-#                --compression auto <modules>
-# --compression keeps the core far below the i386-pc 480 KB (0x78000) ceiling
-# the uncompressed image runs into; the matching decompressor is embedded
-# automatically. Video modules are deliberately NOT embedded: /boot/grub/grub.cfg
-# loads them from the ISO with "insmod all_video".
-# Keep only the requested modules that actually exist for the target. The
-# module sets differ per target and per distribution: for example "efi_uga"
-# (the 32-bit EFI video driver) is shipped for i386-efi but NOT for x86_64-efi,
-# and asking grub-mkimage for a module that is not installed aborts the whole
-# build with
-#   grub-mkimage: error: cannot open `.../efi_uga.mod': No such file or directory
-# "all_video" already pulls in every video driver the target provides, so a
-# driver that is absent here is harmless instead of fatal.
+# grub-mkimage runs inside the rootfs chroot (see below) and cannot see
+# ${BUILD_DIR}, so stage a copy of the early config under the rootfs /tmp.
+mkdir -p "${ROOTFS}/tmp"
+cp "${EARLY_CFG}" "${ROOTFS}/tmp/auraos-grub-early.cfg"
+
+# Run grub-mkimage with the GRUB *from the target rootfs* (GRUB_LIB above), so
+# the core image and the .mod files it links are always the same version and
+# always the ones Debian trixie ships. The output is staged under the rootfs
+# /tmp because the chroot cannot write to ${BUILD_DIR}.
+grub_mkimage() {
+    local out="$1"; shift
+    local staged="/tmp/auraos-mkimage.out"
+    rm -f "${ROOTFS}${staged}"
+    chroot "${ROOTFS}" grub-mkimage -o "${staged}" "$@"
+    mv "${ROOTFS}${staged}" "${out}"
+}
+
+# Keep only the requested modules that actually exist for the target: the module
+# sets differ per target, and asking grub-mkimage for a module that is not
+# installed aborts the whole build ("cannot open .../X.mod: No such file or
+# directory"). "all_video" already pulls in every video driver the target
+# provides, so an absent one is harmless instead of fatal. Modules are resolved
+# against the rootfs GRUB, never the host's.
 grub_modules() {
     local dir="$1"; shift
     local m out=""
@@ -374,27 +393,46 @@ grub_modules() {
     printf '%s' "${out}"
 }
 
+# --- BIOS El Torito core image (loaded by the PC-BIOS CD/USB boot emulation on
+# the older PCs). This is the call grub-mkrescue makes internally:
+#   grub-mkimage -O i386-pc-eltorito -p /boot/grub -C auto -c <early> <modules>
+# -C auto keeps the core far below the i386-pc 480 KB (0x78000) ceiling the
+# uncompressed image runs into and embeds the matching decompressor. Video
+# modules are deliberately NOT embedded here: /boot/grub/grub.cfg loads them
+# from the ISO with "insmod all_video".
 BIOS_MODULES="biosdisk iso9660 part_msdos part_gpt fat ext2 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot"
-BIOS_MODULES="$(grub_modules /usr/lib/grub/i386-pc ${BIOS_MODULES})"
-grub-mkimage -O i386-pc-eltorito -C auto -o "${BUILD_DIR}/eltorito.img" \
-    -d /usr/lib/grub/i386-pc -p /boot/grub -c "${EARLY_CFG}" \
+BIOS_MODULES="$(grub_modules "${GRUB_LIB}/i386-pc" ${BIOS_MODULES})"
+grub_mkimage "${BUILD_DIR}/eltorito.img" -O i386-pc-eltorito -C auto \
+    -d /usr/lib/grub/i386-pc -p /boot/grub -c /tmp/auraos-grub-early.cfg \
     ${BIOS_MODULES}
 
-# UEFI GRUB core images. BOOTX64.EFI covers every target (all Macs from late
-# 2008 on and all 64-bit PCs); BOOTIA32.EFI is only a fallback for the rare
-# 32-bit-EFI machines and is produced best-effort.
+# --- UEFI GRUB core images. BOOTX64.EFI covers every target (all Macs from late
+# 2008 on and all 64-bit PCs); BOOTIA32.EFI is a fallback for the rare 32-bit-EFI
+# machines and is produced best-effort. "efi_gop" + "efi_uga" + "all_video"
+# together give the core a video backend on both GOP (UEFI 2.x) and UGA-only
+# (Apple EFI 1.10) firmware, which is what lets one ISO boot a late-2008 MacBook
+# and a modern Mac/PC alike.
 EFI_MODULES="part_msdos part_gpt fat ext2 iso9660 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot efi_gop efi_uga all_video font gfxterm png"
-EFI_MODULES_X64="$(grub_modules /usr/lib/grub/x86_64-efi ${EFI_MODULES})"
-grub-mkimage -O x86_64-efi -C auto -o "${BUILD_DIR}/BOOTX64.EFI" \
-    -d /usr/lib/grub/x86_64-efi -p /boot/grub -c "${EARLY_CFG}" \
+EFI_MODULES_X64="$(grub_modules "${GRUB_LIB}/x86_64-efi" ${EFI_MODULES})"
+
+# Hard guard against the exact regression that shipped a black-screen ISO: if
+# efi_uga is not embedded, the MacBook late 2008 (UGA-only, no GOP) has no way to
+# reach the menu. Fail the build instead of producing the image.
+case " ${EFI_MODULES_X64} " in
+    *" efi_uga "*) : ;;
+    *) echo "::error::efi_uga is missing from the x86_64-efi core: a UGA-only Mac (late 2008) would boot to a black screen. Expected ${GRUB_LIB}/x86_64-efi/efi_uga.mod (Debian trixie's grub-efi-amd64-bin ships it)."; exit 1 ;;
+esac
+
+grub_mkimage "${BUILD_DIR}/BOOTX64.EFI" -O x86_64-efi -C auto \
+    -d /usr/lib/grub/x86_64-efi -p /boot/grub -c /tmp/auraos-grub-early.cfg \
     ${EFI_MODULES_X64}
 
-if [ -d /usr/lib/grub/i386-efi ]; then
+if [ -d "${GRUB_LIB}/i386-efi" ]; then
     mkdir -p "${ISO_DIR}/boot/grub/i386-efi"
-    cp -r /usr/lib/grub/i386-efi/* "${ISO_DIR}/boot/grub/i386-efi/"
-    EFI_MODULES_IA32="$(grub_modules /usr/lib/grub/i386-efi ${EFI_MODULES})"
-    grub-mkimage -O i386-efi -C auto -o "${BUILD_DIR}/BOOTIA32.EFI" \
-        -d /usr/lib/grub/i386-efi -p /boot/grub -c "${EARLY_CFG}" \
+    cp -r "${GRUB_LIB}/i386-efi/"* "${ISO_DIR}/boot/grub/i386-efi/"
+    EFI_MODULES_IA32="$(grub_modules "${GRUB_LIB}/i386-efi" ${EFI_MODULES})"
+    grub_mkimage "${BUILD_DIR}/BOOTIA32.EFI" -O i386-efi -C auto \
+        -d /usr/lib/grub/i386-efi -p /boot/grub -c /tmp/auraos-grub-early.cfg \
         ${EFI_MODULES_IA32} || echo "WARNING: 32-bit EFI image not built; only 64-bit UEFI is supported"
 fi
 
@@ -425,7 +463,7 @@ run_logged "xorriso" /tmp/xorriso.log \
     -V "AuraOS" \
     -b boot/grub/i386-pc/eltorito.img \
         -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
-    --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
+    --grub2-mbr "${GRUB_LIB}/i386-pc/boot_hybrid.img" \
     --efi-boot boot/grub/efi.img -efi-boot-part --efi-boot-image \
     "${ISO_DIR}"
 
