@@ -13,12 +13,24 @@ RELEASE="trixie"
 MIRROR="http://deb.debian.org/debian"
 
 # Extra desktop apps that Debian does not package, taken from upstream and
-# pinned by URL + SHA-256 (see step 3a). Hypnotix, the IPTV player, lives in the
+# pinned by SHA-256 (see step 3a). Hypnotix, the IPTV player, lives in the
 # Linux Mint repository; circle-flags-svg is its only dependency Debian lacks.
-HYPNOTIX_DEB_URL="https://packages.linuxmint.com/pool/main/h/hypnotix/hypnotix_5.13_all.deb"
+#
+# The canonical host (packages.linuxmint.com) has been observed to time out
+# from CI runners, so the same files are also fetched from public Linux Mint
+# mirrors. Their content is byte-identical to the canonical one (verified), so
+# the SHA-256 pins below stay valid; the sources are tried in order until one
+# answers.
+HYPNOTIX_DEB_PATH="pool/main/h/hypnotix/hypnotix_5.13_all.deb"
 HYPNOTIX_DEB_SHA256="8f3c8ec144f3cd7287ba0c8c71695b4505f734debd7d63a4cc1b9be2360e53f2"
-CIRCLE_FLAGS_DEB_URL="https://packages.linuxmint.com/pool/main/c/circle-flags/circle-flags-svg_2.7.0_all.deb"
+CIRCLE_FLAGS_DEB_PATH="pool/main/c/circle-flags/circle-flags-svg_2.7.0_all.deb"
 CIRCLE_FLAGS_DEB_SHA256="69eb7cd284ab229b004a36a01404ff9dd4536c30fa4207f453eeebaa545bfade"
+LINUXMINT_BASES=(
+    "https://packages.linuxmint.com"
+    "https://muug.ca/mirror/linuxmint/packages"
+    "https://ftp.acc.umu.se/mirror/linuxmint.com/packages"
+    "https://mirror.freedif.org/LinuxMint/packages"
+)
 
 if [ "${EUID}" -ne 0 ]; then
     echo "Please run as root: sudo $0"
@@ -153,44 +165,72 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
 #
 # Hypnotix (the IPTV player) only exists in the Linux Mint repository, and its
 # one dependency Debian lacks (circle-flags-svg) comes from there too. Both are
-# pinned by URL + SHA-256 declared at the top of this script: a checksum
-# mismatch aborts the build instead of installing a tampered/unexpected package.
-# The .debs are fetched on the host (which has curl + network) and installed
-# inside the chroot, whose base.list dependencies are already satisfied, so the
-# install works offline.
+# pinned by SHA-256 declared at the top of this script: a checksum mismatch
+# rejects the file rather than installing a tampered/unexpected package. The
+# .debs are fetched on the host (which has curl + network) and installed inside
+# the chroot, whose base.list dependencies are already satisfied, so the install
+# works offline.
+#
+# This step is best-effort on purpose: Hypnotix is a bonus app, and a mirror
+# being unreachable must never stop us from producing a bootable ISO. If a
+# package cannot be fetched from any source we warn and carry on, and the ISO is
+# built without it (the rest of the desktop and the installer are unaffected).
 echo "[3/6] Installing extra desktop apps (Hypnotix)..."
 EXTRA_DEB_DIR="${BUILD_DIR}/extra-debs"
 mkdir -p "${EXTRA_DEB_DIR}"
 
-fetch_and_verify() {
-    local url="$1" sha="$2" name
-    name="$(basename "${url}")"
-    if [ ! -f "${EXTRA_DEB_DIR}/${name}" ]; then
-        curl -fsSL --retry 3 -o "${EXTRA_DEB_DIR}/${name}" "${url}"
+# Fetch one pinned package, trying every Linux Mint source in turn and reusing a
+# previously downloaded copy when it still matches the hash.
+fetch_verified() {
+    local path="$1" sha="$2" name dest base
+    name="$(basename "${path}")"
+    dest="${EXTRA_DEB_DIR}/${name}"
+    if [ -f "${dest}" ] && echo "${sha}  ${dest}" | sha256sum -c - >/dev/null 2>&1; then
+        echo "  ${name}: using cached copy"
+        return 0
     fi
-    echo "${sha}  ${EXTRA_DEB_DIR}/${name}" | sha256sum -c - \
-        || { echo "::error::checksum mismatch for ${name} (expected ${sha})"; exit 1; }
+    rm -f "${dest}"
+    for base in "${LINUXMINT_BASES[@]}"; do
+        echo "  ${name}: trying ${base}"
+        if curl -fsSL --connect-timeout 15 --max-time 300 --retry 2 --retry-delay 3 \
+                -o "${dest}.part" "${base}/${path}"; then
+            if echo "${sha}  ${dest}.part" | sha256sum -c - >/dev/null 2>&1; then
+                mv "${dest}.part" "${dest}"
+                return 0
+            fi
+            echo "::warning::checksum mismatch for ${name} from ${base}; trying next source"
+            rm -f "${dest}.part"
+        else
+            echo "::warning::could not download ${name} from ${base}; trying next source"
+        fi
+    done
+    return 1
 }
 
-fetch_and_verify "${HYPNOTIX_DEB_URL}" "${HYPNOTIX_DEB_SHA256}"
-fetch_and_verify "${CIRCLE_FLAGS_DEB_URL}" "${CIRCLE_FLAGS_DEB_SHA256}"
+EXTRA_OK=1
+fetch_verified "${HYPNOTIX_DEB_PATH}"     "${HYPNOTIX_DEB_SHA256}"      || EXTRA_OK=0
+fetch_verified "${CIRCLE_FLAGS_DEB_PATH}" "${CIRCLE_FLAGS_DEB_SHA256}" || EXTRA_OK=0
 
-# The chroot cannot see ${BUILD_DIR}, so stage the packages under its /tmp.
-mkdir -p "${ROOTFS}/tmp/auraos-extra"
-cp "${EXTRA_DEB_DIR}/"*.deb "${ROOTFS}/tmp/auraos-extra/"
-chroot "${ROOTFS}" /bin/bash -c "
-    set -e
-    export DEBIAN_FRONTEND=noninteractive
-    rc=0
-    apt-get install -y /tmp/auraos-extra/*.deb > /tmp/apt-extra.log 2>&1 || rc=\$?
-    if [ \"\$rc\" -ne 0 ]; then
-        echo \"::error::apt extra packages install FAILED (rc=\$rc)\"
-        grep -inE 'dpkg: error|subprocess returned error|Errors were encountered|unmet dependenc|not going to be installed|no installation candidate' /tmp/apt-extra.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
-        exit \"\$rc\"
-    fi
-    rm -rf /tmp/auraos-extra
-    apt-get clean
-"
+if [ "${EXTRA_OK}" -eq 1 ]; then
+    # The chroot cannot see ${BUILD_DIR}, so stage the packages under its /tmp.
+    mkdir -p "${ROOTFS}/tmp/auraos-extra"
+    cp "${EXTRA_DEB_DIR}/"*.deb "${ROOTFS}/tmp/auraos-extra/"
+    chroot "${ROOTFS}" /bin/bash -c "
+        set -e
+        export DEBIAN_FRONTEND=noninteractive
+        rc=0
+        apt-get install -y /tmp/auraos-extra/*.deb > /tmp/apt-extra.log 2>&1 || rc=\$?
+        if [ \"\$rc\" -ne 0 ]; then
+            echo \"::error::apt extra packages install FAILED (rc=\$rc)\"
+            grep -inE 'dpkg: error|subprocess returned error|Errors were encountered|unmet dependenc|not going to be installed|no installation candidate' /tmp/apt-extra.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+            exit \"\$rc\"
+        fi
+        rm -rf /tmp/auraos-extra
+        apt-get clean
+    "
+else
+    echo "::warning::Hypnotix packages could not be fetched from any source; building the ISO without them."
+fi
 
 # Step 3b: Apply AuraOS branding.
 # Runs AFTER the package install (step 3) so our files win over the
