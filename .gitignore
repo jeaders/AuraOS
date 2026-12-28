@@ -23,3 +23,7 @@ desktop/
 main.js
 preload.js
 package.json
+
+# Trascrizioni di sviluppo (analisi AI tenute solo in locale, non fanno parte
+# della distro e non devono finire nella repo pubblica)
+Analizza e Migliora Progetto*.md
