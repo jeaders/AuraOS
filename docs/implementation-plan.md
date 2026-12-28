@@ -40,14 +40,14 @@ Questo documento elenca cosa è già stato realizzato e cosa resta da fare.
 - [x] Rimosso il tema GRUB non usato (`distro/debian/boot/grub/theme/`): il menu usa una config essenziale
 
 ### 2.3 Installazione e Calamares (priorità alta)
-- [ ] Verificare il partizionamento **EFI** sul Mac (creazione/uso della partizione EFI corretta)
+- [x] Partizionamento **EFI**: `distro/branding/overlay/etc/calamares/modules/partition.conf` monta la ESP su `/boot/efi` con dimensione minima 32 MiB, così la partizione EFI Apple (~200 MB) del MacBook viene **riusata** invece di essere rifiutata come "troppo piccola"
 - [x] Personalizzare Calamares con branding AuraOS (logo, nome, slideshow)
-- [ ] Definire la **swap** (utile sui 2 GB) e valutare **zram** sui sistemi a bassa RAM
-- [ ] Sistemare utente/password: Calamares crea l'utente; rimuovere credenziali fisse di comodo nel live
+- [x] **Swap + zram**: Calamares offre e pre-seleziona la swap "small" per i sistemi a 2 GB; `zram-tools` è installato e abilitato (config `distro/debian/etc/default/zramswap`)
+- [x] Utente/password: l'utente **installato** è creato da Calamares (nessuna credenziale fissa); resta solo l'utente **live** `auraos` (credenziali fisse, usato per l'autologin della sessione live)
 
 ### 2.4 Software preinstallato (priorità media)
-- [ ] Rivedere `distro/packages/base.list`: dimensioni ISO e pacchetti pesanti (LibreOffice, GIMP) sui 2 GB
-- [ ] Valutare alternative più leggere dove serve (es. editor ufficio leggero)
+- [x] Rivedere `distro/packages/base.list`: i pacchetti pesanti (Impress, GIMP, Inkscape) sono **fuori** dall'installazione di default e spostati in un blocco "optional" commentato
+- [x] Alternative più leggere: restano **LibreOffice Writer + Calc**; le app pesanti si installano a richiesta (Synaptic / `apt`)
 
 ### 2.5 Driver e hardware specifico (priorità media)
 - [ ] Testare WiFi Broadcom/Apple (`b43`/`brcm80211`) sul Mac
@@ -55,16 +55,17 @@ Questo documento elenca cosa è già stato realizzato e cosa resta da fare.
 - [ ] Confermare i fallback grafici (VESA/fbdev) su GPU vecchie
 
 ### 2.6 Release e distribuzione (priorità media)
-- [ ] Generare e firmare una **release** dell'ISO (checksum, note di rilascio)
-- [ ] Pagina di download / istruzioni per l'utente finale
-- [ ] Decidere il branch principale e unificare la CI (`real-distro` → `main`?)
+- [x] Generare una **release** dell'ISO: job CI `release` (sui tag `v*` dopo `build-iso`) che allega ISO + SHA-256 a una GitHub Release con le note di rilascio; target `make release TAG=v1.0`. *(Firma GPG opzionale non ancora implementata: attualmente il checksum SHA-256.)*
+- [x] Pagina di download / istruzioni per l'utente finale (`docs/installation.md`: sezioni Releases e artifact CI)
+- [x] Branch principale unificato su **`main`**: `real-distro` è stato mergiato in `main` (fast-forward) e la CI ora gira su `main`
 
 ### 2.7 Documentazione (priorità bassa)
-- [ ] Rileggere `docs/installation.md`, `configuration.md`, `troubleshooting.md`, `user-guide.md` dopo il passaggio a LXQt/Calamares
-- [ ] `docs/github-release-checklist.md` è ancora riferito al prodotto web: aggiornare o separare
+- [x] Rileggere `docs/installation.md`, `configuration.md`, `troubleshooting.md`, `user-guide.md` dopo il passaggio a LXQt/Calamares (zram ora preinstallato e documentato)
+- [x] `distro/README.md` allineato alla distro reale (Impress/GIMP/Inkscape fuori dal default, zram, EFI/swap)
+- [x] `docs/github-release-checklist.md` allineato alla distro (release via CI + `make release`)
 
 ### 2.8 Desktop web (prodotto separato, opzionale)
-- [ ] Fix residui (`initNotepad` duplicato in `desktop/js/app.js`)
+- [x] Fix residui: `initNotepad` in `desktop/js/app.js` non è più duplicato
 - [ ] Eventuale pubblicazione come PWA / app Electron
 
 ---

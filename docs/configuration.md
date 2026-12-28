@@ -195,14 +195,22 @@ Per alleggerire il sistema su macchine con poca RAM:
 
 ### Memoria e swap
 
-AuraOS è pensata per sistemi con 2–4 GB di RAM. Per ridurre lo stress sulla
-memoria puoi attivare **zram** (swap compressa in RAM):
+AuraOS è pensata per sistemi con 2–4 GB di RAM, e ne gestisce la memoria in due modi:
 
-```bash
-sudo apt install zram-tools
-```
+- **zram** (swap compressa in RAM) è **già installata e attiva**: il pacchetto
+  `zram-tools` abilita il servizio `zramswap`, configurato in
+  `/etc/default/zramswap` (algoritmo `lz4`, 50% della RAM, priorità alta).
+  Verifica lo stato con:
+  ```bash
+  zramctl
+  systemctl status zramswap
+  ```
+- **Swap su disco**: durante l'installazione Calamares pre-seleziona una
+  partizione di swap "small". Controlla con `swapon --show` o `free -h`.
 
-Questo è particolarmente utile sui PC più vecchi e sui MacBook con RAM limitata.
+zram ha priorità più alta della swap su disco, quindi viene usata per prima:
+questo riduce l'usura e migliora la reattività sui PC più vecchi e sui MacBook
+con RAM limitata.
 
 ### Energia
 

@@ -28,16 +28,24 @@ Checklist per pubblicare una release di **AuraOS** (la distribuzione Linux).
 
 ## Creazione della Release
 
-- [ ] Creare un tag git (es. `v1.0`):
+La pubblicazione è **automatica**: un tag `v*` fa partire la CI che ricostruisce
+l'ISO, la verifica e crea la GitHub Release con ISO + checksum + note.
+
+- [ ] Creare e pushare un tag (es. `v1.0`):
   ```bash
+  make release TAG=v1.0
+  # oppure a mano:
   git tag -a v1.0 -m "AuraOS 1.0 (amd64)"
   git push origin v1.0
   ```
-- [ ] Creare una Release su GitHub collegata al tag
-- [ ] Caricare come allegati:
+- [ ] Atteso il job **`release`** in Actions (dopo `validate` → `build-iso`)
+- [ ] Verificato che la Release contenga:
   - [ ] `AuraOS-1.0-amd64.iso`
   - [ ] `AuraOS-1.0-amd64.iso.sha256`
-- [ ] Aggiungere un changelog nella descrizione della Release
+- [ ] Le note della Release derivano da [`RELEASE_NOTES.md`](../RELEASE_NOTES.md)
+
+> Se serve pubblicare a mano: scarica l'artifact `AuraOS-1.0-amd64` dall'ultima
+> run verde e allega ISO + `.sha256` a una Release collegata al tag.
 
 ## Metadati del repository
 

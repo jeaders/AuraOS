@@ -249,6 +249,9 @@ HOSTSEOF
     enable_if_present lightdm.service
     enable_if_present tlp.service
     enable_if_present thermald.service
+    # zram compressed swap: essential on the 2 GB target machines. The unit is
+    # shipped by zram-tools and reads /etc/default/zramswap (see distro/debian/etc).
+    enable_if_present zramswap.service
 
     # lxqt may pull in SDDM (through its theme package); make sure LightDM is
     # the only active display manager so the greeter and autologin config apply.

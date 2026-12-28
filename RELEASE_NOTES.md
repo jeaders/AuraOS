@@ -16,6 +16,8 @@
 **Installazione**
 - **Calamares**, l'installer grafico standard
 - Partizionamento automatico o manuale
+- **EFI**: la partizione di sistema EFI è montata su `/boot/efi` (dimensione minima 32 MiB), quindi la partizione EFI Apple (~200 MB) dei Mac viene riusata, non ricreata
+- **Swap**: Calamares pre-seleziona una partizione di swap "small" per i sistemi a bassa RAM
 - Voce e icona **"Installa AuraOS"** disponibili sia nel menu sia sul desktop live
 
 **Identità visiva (branding)**
@@ -26,11 +28,14 @@
 **Software preinstallato**
 - **Desktop:** LXQt (QTerminal, PCManFM-Qt, FeatherPad, Screengrab, qps)
 - **Internet:** Firefox ESR, NetworkManager
-- **Office:** LibreOffice (Writer, Calc, Impress), qpdfview, LXImage-Qt
-- **Grafica:** GIMP, Inkscape, ImageMagick
+- **Office:** LibreOffice (Writer, Calc), qpdfview, LXImage-Qt
+- **Grafica:** ImageMagick
 - **Video/Audio:** VLC, MPV, Audacity, FFmpeg
 - **Sviluppo:** Git, Vim, Nano, Python 3 + pip, GCC/G++
 - **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
+- **Memoria:** swap compressa **zram** (`zram-tools`, abilitata di default)
+
+> **Nota:** per tenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **Impress**, **GIMP** e **Inkscape** non sono preinstallati. Si installano a richiesta con Synaptic o `sudo apt install`.
 
 **Compatibilità hardware**
 - **GPU Intel / AMD / NVIDIA**: driver open source (mesa, intel, radeon, nouveau) + fallback VESA/fbdev

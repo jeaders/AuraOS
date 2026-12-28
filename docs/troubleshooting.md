@@ -197,12 +197,20 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 4. Chiudi app non necessarie
 5. Aumenta la swap o attiva **zram** (vedi sotto)
 
-### Attivare la swap compressa (zram)
+### Swap compressa (zram)
 
-Utile sui PC con 2 GB di RAM:
+AuraOS include **zram** già attiva di default (utile sui PC con 2 GB di RAM).
 
 ```bash
-sudo apt install zram-tools
+zramctl                       # mostra i device zram attivi
+systemctl status zramswap     # stato del servizio
+free -h                       # uso di RAM e swap
+```
+
+Se il servizio non fosse attivo:
+
+```bash
+sudo systemctl enable --now zramswap
 ```
 
 ### Grafica lenta

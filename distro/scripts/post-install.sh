@@ -13,6 +13,9 @@ echo "=== AuraOS Post-Installation ==="
 systemctl enable NetworkManager || true
 systemctl enable lightdm || true
 
+# zram compressed swap (zram-tools): important on the 2 GB target machines.
+systemctl enable zramswap || true
+
 # Make sure LXQt is the default session
 if [ -f /usr/share/xsessions/lxqt.desktop ]; then
     sed -i 's/^user-session=.*/user-session=lxqt/' /etc/lightdm/lightdm.conf || true

@@ -26,11 +26,13 @@
 ### Installazione
 - Con **Calamares**, l'installer grafico standard usato da molte distribuzioni
 - Partizionamento automatico o manuale
+- **EFI**: la partizione di sistema EFI è montata su `/boot/efi` (minimo 32 MiB), così la partizione EFI Apple (~200 MB) dei Mac viene **riusata** invece di essere rifiutata
+- **Swap**: swap su disco "small" pre-selezionata per i sistemi a bassa RAM (integrata dalla swap compressa **zram** in memoria)
 - Voce/icona **"Installa AuraOS"** disponibile sia nel menu che sul desktop live
 
 ### Compatibilità Hardware
 - **GPU Intel / AMD / NVIDIA**: driver open source (mesa, intel, radeon, nouveau) + fallback VESA/fbdev
-- **WiFi Broadcom / Apple**: firmware `bcm80211` e `b43`
+- **WiFi Broadcom / Apple**: firmware `brcm80211` e `b43`
 - **Batteria / ventole**: `tlp` e `thermald`
 - **RAM**: funziona da 2 GB; 4 GB consigliati
 
@@ -40,9 +42,9 @@
 
 **Internet:** Firefox ESR, Network Manager
 
-**Office:** LibreOffice (Writer, Calc, Impress), qpdfview, LXImage-Qt
+**Office:** LibreOffice (Writer, Calc), qpdfview, LXImage-Qt
 
-**Grafica:** GIMP, Inkscape, ImageMagick
+**Grafica:** ImageMagick
 
 **Video/Audio:** VLC, MPV, Audacity, FFmpeg
 
@@ -50,9 +52,13 @@
 
 **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 
+**Memoria:** swap compressa **zram** (`zram-tools`, attiva di default)
+
+> **Nota:** per tenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **Impress**, **GIMP** e **Inkscape** non sono preinstallati: si installano a richiesta con Synaptic o `sudo apt install`.
+
 ### Driver e firmware
 - `firmware-linux` / `firmware-linux-nonfree` / `firmware-misc-nonfree`
-- `firmware-brcm80211` / `firmware-b43-installer` (WiFi Broadcom e Apple)
+- `firmware-brcm80211` (WiFi Broadcom/Apple; `firmware-b43-installer` si installa a richiesta)
 - `intel-microcode` / `amd64-microcode`
 - `mesa-va-drivers` / `mesa-vdpau-drivers` / `va-driver-all`
 - Driver X.Org per Intel, AMD, NVIDIA (nouveau), VESA, fbdev
@@ -219,7 +225,7 @@ AuraOS/
 │   ├── boot/
 │   │   └── grub/               # Configurazione GRUB della ISO
 │   ├── debian/
-│   │   ├── etc/                # Configurazione di sistema (lightdm, apt, skel, sudoers)
+│   │   ├── etc/                # Configurazione di sistema (lightdm, apt, skel, sudoers, zram)
 │   │   ├── boot/               # Configurazione GRUB del sistema installato
 │   │   └── usr/                # File AuraOS (launcher installer)
 │   ├── packages/

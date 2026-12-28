@@ -1,4 +1,4 @@
-.PHONY: help build test test-no-kvm test-install test-boot-installed test-uefi test-install-uefi test-boot-installed-uefi validate validate-desktop validate-all clean
+.PHONY: help build test test-no-kvm test-install test-boot-installed test-uefi test-install-uefi test-boot-installed-uefi validate validate-desktop validate-all release clean
 
 VERSION   = 1.0-amd64
 ISO       = distro/AuraOS-$(VERSION).iso
@@ -18,6 +18,7 @@ help:
 	@echo "  validate          - Validate the distro build files"
 	@echo "  validate-desktop  - Validate the web desktop product files"
 	@echo "  validate-all      - Run all validations"
+	@echo "  release           - Tag a release (TAG=v1.0) and push it; CI then publishes the ISO"
 	@echo "  clean             - Remove build artifacts"
 	@echo ""
 	@echo "Examples:"
@@ -64,6 +65,9 @@ validate:
 	@test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
 	@test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
 	@test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
+	@test -f distro/branding/overlay/etc/calamares/modules/partition.conf && echo "calamares partition.conf OK"
+	@test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
+	@grep -q '^zram-tools$$' distro/packages/base.list && echo "zram-tools OK"
 	@test -f distro/branding/grub/theme.txt && echo "grub theme OK"
 	@test -f docs/banner.png && echo "banner OK"
 
@@ -77,6 +81,12 @@ validate-desktop:
 	@python3 -c "import json; json.load(open('desktop/manifest.json')); print('desktop/manifest.json OK')"
 
 validate-all: validate validate-desktop
+
+release:
+	@test -n "$(TAG)" || { echo "Usage: make release TAG=v1.0"; exit 1; }
+	git tag -a "$(TAG)" -m "AuraOS $(TAG)"
+	git push origin "$(TAG)"
+	@echo "Tag $(TAG) pushed. CI will build the ISO and publish the GitHub Release."
 
 clean:
 	rm -f distro/*.iso distro/*.iso.sha256

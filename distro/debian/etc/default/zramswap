@@ -1,0 +1,19 @@
+# AuraOS zram swap configuration (zram-tools).
+#
+# zram compresses a slice of RAM into a swap device. It is the single most
+# effective tweak for the 2 GB target machines, and it complements a disk swap
+# partition. zram has a higher swapon priority than disk swap, so it is used
+# first and reduces SSD/HDD thrashing.
+#
+# The zramswap.service unit reads this file (EnvironmentFile=-/etc/default/zramswap).
+# Values below are zram-tools' own defaults, pinned here explicitly.
+
+# Compression algorithm: lz4 is the fastest and is the best fit for the older
+# Core 2 Duo CPUs AuraOS targets (zstd compresses more but costs more CPU).
+ALGO=lz4
+
+# Use up to 50% of RAM as compressed swap. PERCENT takes precedence over SIZE.
+PERCENT=50
+
+# Higher than any disk swap, so zram is always preferred.
+PRIORITY=100
