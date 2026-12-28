@@ -1,0 +1,10 @@
+# AuraOS global environment (read by PAM for every login session).
+#
+# This is only a fallback for sessions that do NOT go through the X session
+# wrapper: the real scaling is decided in
+# /etc/X11/Xsession.d/50-auraos-hidpi, which measures the screen DPI and sets
+# QT_SCALE_FACTOR (overriding these values). Leaving Qt's automatic high-DPI
+# detection enabled here is harmless on standard-DPI hardware and never makes
+# the desktop worse.
+QT_AUTO_SCREEN_SCALE_FACTOR=1
+QT_SCALE_FACTOR_ROUNDING_POLICY=Round

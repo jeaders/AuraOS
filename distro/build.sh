@@ -270,7 +270,18 @@ echo "[5/6] Building squashfs..."
 run_logged "mksquashfs" /tmp/mksquashfs.log \
     mksquashfs "${BUILD_DIR}/rootfs" "${BUILD_DIR}/filesystem.squashfs" -comp xz -noappend
 
-# Step 6: Create hybrid BIOS+UEFI ISO
+# Step 6: Create hybrid BIOS+UEFI ISO.
+#
+# The ISO is assembled by hand with xorriso instead of with grub-mkrescue.
+# Reason: grub-mkrescue builds the EFI System Partition as a 2.88 MB FAT12
+# image (verified in the produced ISO: OEM "MTOO4049", the string "FAT12" at
+# offset 0x36, 1 KB clusters). The firmware of older Intel Macs - the MacBook
+# late 2008 we target - cannot read a FAT12 ESP and stalls on a black screen,
+# while newer Macs and PCs boot the very same image. The UEFI specification
+# requires the ESP to be FAT16 or FAT32, so we build our own FAT16 image and
+# assemble the hybrid ISO ourselves. The GRUB core images (BIOS El Torito core
+# + EFI binaries) are still produced by grub-mkimage, i.e. exactly what
+# grub-mkrescue runs internally.
 echo "[6/6] Creating hybrid ISO..."
 ISO_DIR="${BUILD_DIR}/iso"
 mkdir -p "${ISO_DIR}/boot/grub/i386-pc" "${ISO_DIR}/boot/grub/x86_64-efi" \
@@ -281,6 +292,30 @@ cp "${SCRIPT_DIR}/branding/grub/theme.txt" "${ISO_DIR}/boot/grub/themes/auraos/t
 cp "${SCRIPT_DIR}/branding/grub-background.png" "${ISO_DIR}/boot/grub/themes/auraos/background.png"
 if [ -f /usr/share/grub/unicode.pf2 ]; then
     cp /usr/share/grub/unicode.pf2 "${ISO_DIR}/boot/grub/fonts/unicode.pf2"
+fi
+
+# Large "professional" menu font referenced by branding/grub/theme.txt as
+# "AuraOS Menu". Generated here from a TrueType font so the family name the
+# theme asks for always exists; grub-mkfont is shipped by grub-common. If no
+# font can be produced the theme falls back to the bundled Unifont above, so
+# the menu stays readable either way.
+FONT_SRC=""
+for f in \
+    /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+    /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
+    /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf; do
+    if [ -f "${f}" ]; then
+        FONT_SRC="${f}"
+        break
+    fi
+done
+if [ -n "${FONT_SRC}" ] && command -v grub-mkfont >/dev/null 2>&1; then
+    if ! grub-mkfont -s 32 -o "${ISO_DIR}/boot/grub/fonts/auraos.pf2" \
+            -n "AuraOS Menu" "${FONT_SRC}"; then
+        echo "WARNING: grub-mkfont failed; the menu falls back to Unifont"
+    fi
+else
+    echo "WARNING: no TrueType font (or grub-mkfont) available; the menu falls back to Unifont"
 fi
 
 shopt -s nullglob
@@ -298,32 +333,78 @@ cp "${initrd[0]}" "${ISO_DIR}/live/initrd.img"
 cp "${BUILD_DIR}/filesystem.squashfs" "${ISO_DIR}/live/"
 cp "${SCRIPT_DIR}/boot/grub/grub.cfg" "${ISO_DIR}/boot/grub/grub.cfg"
 
-cp -r /usr/lib/grub/i386-pc/* "${ISO_DIR}/boot/grub/i386-pc/"
+# GRUB modules for the "insmod" lines in /boot/grub/grub.cfg.
+cp -r /usr/lib/grub/i386-pc/*    "${ISO_DIR}/boot/grub/i386-pc/"
 cp -r /usr/lib/grub/x86_64-efi/* "${ISO_DIR}/boot/grub/x86_64-efi/"
 
-# Build a hybrid BIOS+UEFI ISO with grub-mkrescue. Unlike grub-mkstandalone
-# (which emits a bare PE/core image, NOT a filesystem), grub-mkrescue creates a
-# real FAT EFI System Partition plus a BIOS El Torito image and the hybrid
-# MBR/GPT. That is mandatory for UEFI-only machines: the MacBook late 2008 has
-# no BIOS/CSM, so a non-FAT ESP makes the USB unbootable. grub-mkrescue needs
-# xorriso and mtools on the host (both installed by CI) and locates the GRUB
-# modules under /usr/lib/grub/{i386-pc,x86_64-efi}.
-#
-# The staging tree under ${ISO_DIR} holds everything we control:
-#   /live/{vmlinuz,initrd.img,filesystem.squashfs}  kernel + live root
-#   /boot/grub/grub.cfg                             our boot menu
-#   /boot/grub/fonts + /boot/grub/themes/auraos      branding, loaded at runtime
-#   /boot/grub/{i386-pc,x86_64-efi}/*               modules for runtime insmod
-# grub-mkrescue's core images use the /boot/grub prefix, so they load our
-# /boot/grub/grub.cfg straight from the ISO. We deliberately pass NO extra
-# xorriso options: grub-mkrescue treats every non-option argument as an
-# additional source directory, so a value-taking option like "-volid AuraOS"
-# would make it treat "AuraOS" as a missing source dir and abort. The default
-# ISO volume label is harmless - it is not needed for booting (our grub.cfg
-# locates the media with "search --file /live/vmlinuz").
-run_logged "grub-mkrescue" /tmp/grub-mkrescue.log \
-    grub-mkrescue \
+# Embedded "early config" compiled into every GRUB core. It finds the live media
+# by the one payload file only AuraOS ships, then points the prefix at the ISO's
+# /boot/grub so the "normal" module loads our menu and can insmod the modules
+# from the ISO. This is the same search-then-set-prefix idiom grub-install uses.
+EARLY_CFG="${BUILD_DIR}/grub-early.cfg"
+cat > "${EARLY_CFG}" <<'EOF'
+search --no-floppy --set=root --file /live/vmlinuz
+set prefix=($root)/boot/grub
+EOF
+
+# BIOS El Torito core image (loaded by the PC-BIOS CD/USB boot emulation on the
+# older PCs). This is the same call grub-mkrescue makes internally:
+#   grub-mkimage --format i386-pc-eltorito --prefix /boot/grub --config <early>
+#                --compression auto <modules>
+# --compression keeps the core far below the i386-pc 480 KB (0x78000) ceiling
+# the uncompressed image runs into; the matching decompressor is embedded
+# automatically. Video modules are deliberately NOT embedded: /boot/grub/grub.cfg
+# loads them from the ISO with "insmod all_video".
+BIOS_MODULES="biosdisk iso9660 part_msdos part_gpt fat ext2 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot"
+grub-mkimage -O i386-pc-eltorito -C auto -o "${BUILD_DIR}/eltorito.img" \
+    -d /usr/lib/grub/i386-pc -p /boot/grub -c "${EARLY_CFG}" \
+    ${BIOS_MODULES}
+
+# UEFI GRUB core images. BOOTX64.EFI covers every target (all Macs from late
+# 2008 on and all 64-bit PCs); BOOTIA32.EFI is only a fallback for the rare
+# 32-bit-EFI machines and is produced best-effort.
+EFI_MODULES="part_msdos part_gpt fat ext2 iso9660 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot efi_gop efi_uga all_video font gfxterm png"
+grub-mkimage -O x86_64-efi -C auto -o "${BUILD_DIR}/BOOTX64.EFI" \
+    -d /usr/lib/grub/x86_64-efi -p /boot/grub -c "${EARLY_CFG}" \
+    ${EFI_MODULES}
+
+if [ -d /usr/lib/grub/i386-efi ]; then
+    mkdir -p "${ISO_DIR}/boot/grub/i386-efi"
+    cp -r /usr/lib/grub/i386-efi/* "${ISO_DIR}/boot/grub/i386-efi/"
+    grub-mkimage -O i386-efi -C auto -o "${BUILD_DIR}/BOOTIA32.EFI" \
+        -d /usr/lib/grub/i386-efi -p /boot/grub -c "${EARLY_CFG}" \
+        ${EFI_MODULES} || echo "WARNING: 32-bit EFI image not built; only 64-bit UEFI is supported"
+fi
+
+# EFI System Partition: a plain FAT16 image holding /EFI/BOOT/BOOTX64.EFI.
+# FAT16 is deliberate - 16 MiB is far above the FAT12 cluster boundary the Apple
+# firmware chokes on, and unlike FAT32 it needs no >32 MB volume to be valid.
+ESP_IMG="${BUILD_DIR}/efi.img"
+dd if=/dev/zero of="${ESP_IMG}" bs=1M count=16 status=none
+mkfs.vfat -F 16 -n AURAOS_EFI "${ESP_IMG}"
+mmd -i "${ESP_IMG}" ::EFI ::EFI/BOOT
+mcopy -i "${ESP_IMG}" "${BUILD_DIR}/BOOTX64.EFI" ::EFI/BOOT/BOOTX64.EFI
+if [ -f "${BUILD_DIR}/BOOTIA32.EFI" ]; then
+    mcopy -i "${ESP_IMG}" "${BUILD_DIR}/BOOTIA32.EFI" ::EFI/BOOT/BOOTIA32.EFI
+fi
+
+# The El Torito boot images are referenced by their path inside the ISO tree.
+cp "${BUILD_DIR}/eltorito.img" "${ISO_DIR}/boot/grub/i386-pc/eltorito.img"
+cp "${ESP_IMG}" "${ISO_DIR}/boot/grub/efi.img"
+
+# Assemble the hybrid image: the BIOS El Torito entry, the EFI image promoted to
+# the GPT EFI System Partition (--efi-boot-part --efi-boot-image), and a hybrid
+# MBR/GPT (--grub2-mbr) so the very same file boots from CD, from a USB stick on
+# BIOS machines and from a USB stick on UEFI/EFI machines such as the MacBook.
+run_logged "xorriso" /tmp/xorriso.log \
+    xorriso -as mkisofs \
     -o "${ISO_OUTPUT}" \
+    -r -J -joliet-long -cache-inodes \
+    -V "AuraOS" \
+    -b boot/grub/i386-pc/eltorito.img \
+        -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
+    --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
+    --efi-boot boot/grub/efi.img -efi-boot-part --efi-boot-image \
     "${ISO_DIR}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"

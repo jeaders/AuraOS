@@ -1,0 +1,45 @@
+# AuraOS: automatic display scaling (icons, panel and fonts).
+#
+# This file is sourced by the X session wrapper configured in
+# /etc/lightdm/lightdm.conf (session-wrapper=/etc/X11/Xsession), i.e. after the
+# X server is up, so the real screen DPI can be queried.
+#
+# The scale factor is chosen from the DPI the X server actually reports, and we
+# only ever scale UP. That keeps the very same live image correct across the
+# whole hardware range AuraOS targets:
+#   * MacBook late 2008 (1280x800, ~113 dpi) and old PCs (~96 dpi) -> scale 1,
+#     the desktop looks exactly as before;
+#   * MacBook Pro Retina (2560x1600, ~227 dpi) and other HiDPI panels
+#     (>= 168 dpi) -> scale 2, so the desktop icons, the panel and the fonts are
+#     doubled and no longer look tiny.
+#
+# Detection is best-effort: if xdpyinfo is missing or reports a nonsense value
+# every variable stays at its default, so a failed probe can never make the UI
+# worse.
+
+dpi=""
+if command -v xdpyinfo >/dev/null 2>&1; then
+    # Output line: "  resolution:    227x227 dots per inch"
+    dpi="$(xdpyinfo 2>/dev/null | awk '/resolution:/{print $2; exit}')"
+fi
+dpi="${dpi%%x*}"                 # "227x227" -> "227"
+case "${dpi}" in
+    ''|*[!0-9]*) dpi=0 ;;        # not a number -> unknown, keep defaults
+esac
+
+if [ "${dpi}" -ge 168 ]; then
+    scale=2
+else
+    scale=1
+fi
+
+# Qt 6 (LXQt 2.1 on Debian trixie) always has high-DPI support enabled, but on
+# X11 it derives the device pixel ratio from the screen DPI, which many servers
+# report as the 96 dpi default. QT_SCALE_FACTOR overrides that deterministically
+# for every Qt application (LXQt panel, PCManFM-Qt, QTerminal, ...).
+export QT_AUTO_SCREEN_SCALE_FACTOR=0
+export QT_SCALE_FACTOR="${scale}"
+export QT_SCALE_FACTOR_ROUNDING_POLICY=Round
+
+# Same factor for GTK applications (Firefox ESR and friends). "1" is a no-op.
+export GDK_SCALE="${scale}"

@@ -47,7 +47,11 @@ case "$(uname -s)" in
         done
         echo "Writing (use Ctrl-T to see progress)..."
         # rdiskN is the raw device and is much faster than diskN.
-        RAW="${DEV/\/dev\/disk/\/dev\/rdisk}"
+        # NOTE: never use ${DEV/\/dev\/disk/\/dev\/rdisk}: bash keeps the
+        # backslashes in the replacement literally, yielding "\/dev\/rdisk2"
+        # and "dd: \/dev\/rdisk2: No such file or directory". Deriving the
+        # raw node from the disk number is robust (/dev/disk2 -> /dev/rdisk2).
+        RAW="/dev/rdisk${DEV##*disk}"
         sudo dd if="${ISO}" of="${RAW}" bs=4m
         sync
         diskutil eject "${DEV}" >/dev/null 2>&1 || true

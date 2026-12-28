@@ -125,8 +125,11 @@ sudo apt-get install -y \
     debootstrap \
     squashfs-tools \
     genisoimage \
+    grub-common \
     grub-pc-bin \
     grub-efi-amd64-bin \
+    grub-efi-ia32-bin \
+    fonts-dejavu-core \
     xorriso \
     syslinux-utils \
     qemu-system-x86 \
@@ -135,6 +138,11 @@ sudo apt-get install -y \
     parted \
     mtools
 ```
+
+- `grub-common` → `grub-mkfont` (font grande del menu GRUB)
+- `grub-efi-ia32-bin` → core `i386-efi` (`BOOTIA32.EFI`, best-effort)
+- `fonts-dejavu-core` → TrueType da cui nasce il font del menu
+- `genisoimage` → `isoinfo`, usato dalla verifica ISO in CI
 
 ### Build
 
@@ -240,9 +248,9 @@ AuraOS/
 
 ## Build CI
 
-L'ISO di AuraOS viene buildata automaticamente su GitHub Actions ad ogni push su `real-distro`.
+L'ISO di AuraOS viene buildata automaticamente su GitHub Actions ad ogni push su `main`.
 
-[![Build ISO](https://github.com/jeaders/AuraOS/actions/workflows/ci.yml/badge.svg?branch=real-distro)](https://github.com/jeaders/AuraOS/actions/workflows/ci.yml)
+[![Build ISO](https://github.com/jeaders/AuraOS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jeaders/AuraOS/actions/workflows/ci.yml)
 
 Gli artifact sono disponibili nella sezione Actions del repository.
 

@@ -19,6 +19,9 @@ grub-efi-amd64-bin
 os-prober
 xorg
 xserver-xorg-input-libinput
+# x11-utils ships xdpyinfo, which /etc/X11/Xsession.d/50-auraos-hidpi uses to
+# detect the screen DPI and pick the right display scale factor.
+x11-utils
 lightdm
 lightdm-gtk-greeter
 sudo

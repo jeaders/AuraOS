@@ -17,8 +17,11 @@ sudo apt-get install -y \
     debootstrap \
     squashfs-tools \
     genisoimage \
+    grub-common \
     grub-pc-bin \
     grub-efi-amd64-bin \
+    grub-efi-ia32-bin \
+    fonts-dejavu-core \
     xorriso \
     syslinux-utils \
     qemu-system-x86 \
@@ -27,6 +30,10 @@ sudo apt-get install -y \
     parted \
     mtools
 ```
+
+- `grub-common` fornisce `grub-mkfont` (font grande del menu), `grub-efi-ia32-bin`
+  il core `i386-efi` per `BOOTIA32.EFI`, `fonts-dejavu-core` il TrueType da cui
+  nasce il font, `genisoimage` fornisce `isoinfo` usato dalla verifica in CI.
 
 Questi sono gli stessi pacchetti installati dalla CI (`.github/workflows/ci.yml`).
 
@@ -44,7 +51,14 @@ Lo script, in sequenza:
 3. Installa i pacchetti elencati in `distro/packages/base.list` (LXQt, Calamares, firmware…)
 4. Rigenera l'initramfs con supporto live (`live-boot`, `live-config`)
 5. Crea il filesystem `squashfs` (compressione xz)
-6. Genera l'**ISO ibrida BIOS + UEFI** con `grub-mkrescue` (ESP in FAT + immagine El Torito BIOS + MBR/GPT ibrido)
+6. Genera l'**ISO ibrida BIOS + UEFI**: core GRUB con `grub-mkimage` (BIOS
+   El Torito, UEFI x86_64 e i386), font del menu con `grub-mkfont`, **ESP FAT16**
+   da 16 MiB creata a mano (compatibile con i Mac Intel più vecchi) e assemblaggio
+   finale con `xorriso -as mkisofs` (MBR/GPT ibrido)
+
+> La ISO non usa `grub-mkrescue`: quello costruisce la ESP in **FAT12**, che il
+> firmware del MacBook late 2008 non sa leggere (schermo nero). Vedi
+> [`docs/grub.md`](grub.md) per tutti i dettagli.
 
 ### Output
 
@@ -73,7 +87,7 @@ sudo dd if=distro/AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
 
 ## Build CI
 
-L'ISO viene buildata automaticamente su **GitHub Actions** ad ogni push sul branch `real-distro`, e caricata come artifact.
+L'ISO viene buildata automaticamente su **GitHub Actions** ad ogni push sul branch `main`, e caricata come artifact.
 
 ## Troubleshooting
 

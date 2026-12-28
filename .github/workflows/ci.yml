@@ -45,6 +45,13 @@ jobs:
       - run: test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
       - run: grep -q '^zram-tools$' distro/packages/base.list && echo "zram-tools in base.list OK"
       - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+      - run: test -f distro/branding/overlay/etc/X11/Xsession.d/50-auraos-hidpi && echo "display scaling hook OK"
+      - run: grep -q '^x11-utils$' distro/packages/base.list && echo "x11-utils (xdpyinfo) in base.list OK"
+      # Regression guard: "load_video" is not a GRUB command and aborts the menu
+      # with "can't find command 'load_video'". Both hand-written configs must
+      # keep using "insmod all_video" instead.
+      - run: '! grep -q "load_video" distro/boot/grub/grub.cfg && echo "no load_video in ISO grub.cfg OK"'
+      - run: '! grep -q "load_video" distro/debian/boot/grub/grub.cfg && echo "no load_video in installed grub.cfg OK"'
       - run: test -f docs/banner.png && echo "banner OK"
 
   build-iso:
@@ -55,12 +62,19 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
+          # genisoimage is kept for "isoinfo", used by the ISO verification
+          # step below. grub-common ships grub-mkfont (large menu font);
+          # grub-efi-ia32-bin ships the i386-efi core used for BOOTIA32.EFI;
+          # fonts-dejavu-core is the TrueType source grub-mkfont renders from.
           sudo apt-get install -y \
             debootstrap \
             squashfs-tools \
             genisoimage \
+            grub-common \
             grub-pc-bin \
             grub-efi-amd64-bin \
+            grub-efi-ia32-bin \
+            fonts-dejavu-core \
             xorriso \
             syslinux-utils \
             qemu-system-x86 \

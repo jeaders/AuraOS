@@ -6,7 +6,9 @@ AuraOS utilizza **GRUB 2** come bootloader. Il file di configurazione della ISO 
 
 - Supporto **BIOS** e **UEFI** (ISO ibrida)
 - Menu con voci Normale / Safe Mode / Text Mode
-- Configurazione essenziale (senza tema grafico), più affidabile sull'hardware datato
+- Menu **grafico con tema e font grande** (`distro/branding/grub/`); se il font o
+  il terminale grafico non sono disponibili, GRUB ripiega automaticamente sul
+  testo puro, così il menu resta sempre leggibile
 - Kernel e initramfs caricati da `/live/`
 
 ## Configurazione
@@ -31,10 +33,38 @@ initrd /live/initrd.img
 La creazione dell'avvio è gestita da `distro/build.sh`, che:
 
 1. Copia kernel (`vmlinuz`) e initramfs (`initrd.img`) in `/live/`
-2. Prepara la directory di staging: menu `/boot/grub/grub.cfg`, tema, font e moduli GRUB
-3. Genera l'**ISO ibrida BIOS + UEFI** con `grub-mkrescue`, che crea automaticamente l'immagine di boot BIOS (El Torito), la **EFI System Partition in FAT** (con `EFI/BOOT/BOOTX64.EFI`) e l'MBR/GPT ibrido per l'avvio da USB
+2. Prepara la directory di staging: menu `/boot/grub/grub.cfg`, tema
+   (`theme.txt` + sfondo), font del menu e moduli GRUB
+3. Genera il font grande del menu (`boot/grub/fonts/auraos.pf2`) da un TrueType
+   con `grub-mkfont` (pacchetto `grub-common`); se non è possibile, il menu usa
+   il font Unifont incluso
+4. Costruisce i core GRUB con `grub-mkimage`:
+   - **BIOS**: `-O i386-pc-eltorito` → `eltorito.img` (avvio BIOS/CD e USB)
+   - **UEFI 64-bit**: `-O x86_64-efi` → `BOOTX64.EFI` (tutti i Mac dal late 2008
+     e tutti i PC a 64-bit)
+   - **UEFI 32-bit** (best-effort): `-O i386-efi` → `BOOTIA32.EFI`
+5. Crea a mano la **EFI System Partition** come immagine **FAT16 da 16 MiB**
+   (`mkfs.vfat -F 16`) contenente `EFI/BOOT/BOOTX64.EFI`
+6. Assembla l'**ISO ibrida BIOS + UEFI** con `xorriso -as mkisofs`, con
+   `-b …/eltorito.img` (El Torito BIOS), `-efi-boot …/efi.img -efi-boot-part
+   --efi-boot-image` (ESP promossa a partizione EFI GPT) e `--grub2-mbr …/
+   boot_hybrid.img` (MBR/GPT ibrido per l'avvio da USB)
 
-`grub-mkrescue` sostituisce `grub-mkstandalone`: quest'ultimo produce un'immagine binaria PE, **non** un filesystem FAT, quindi l'ESP risultava non avviabile dai Mac UEFI-only. A `grub-mkrescue` non vengono passate opzioni extra: ogni argomento non-opzione viene interpretato come directory sorgente.
+> **Perché non `grub-mkrescue`?** `grub-mkrescue` crea la ESP come immagine
+> **FAT12** da 2.88 MB. Il firmware dei Mac Intel più vecchi (il MacBook late
+> 2008 che vogliamo supportare) non legge una ESP FAT12 e resta su schermo nero,
+> mentre la specifica UEFI richiede **FAT16 o FAT32**. AuraOS costruisce quindi
+> una ESP FAT16 e assembla l'ISO a mano, eseguendo internamente gli stessi passi
+> di `grub-mkrescue` (`grub-mkimage` + `xorriso`).
+
+> **Perché non `grub-mkstandalone`?** Produce un'immagine binaria PE, **non** un
+> filesystem FAT: la ESP risultava non avviabile dai Mac UEFI-only.
+
+> **Nota `load_video`**: nei `grub.cfg` scritti a mano non compare mai
+> `load_video`. È una funzione shell definita da alcune distribuzioni in
+> `/etc/grub.d/00_header`, **non** un comando GRUB: usarla interrompe il menu con
+> `error: can't find command 'load_video'`. I driver video si caricano con
+> `insmod all_video`.
 
 ## Note
 
