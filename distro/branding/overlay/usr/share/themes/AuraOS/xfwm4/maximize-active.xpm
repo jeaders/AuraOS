@@ -1,0 +1,24 @@
+/* XPM */
+static char * maximize_active_xpm[] = {
+"18 18 2 1",
+" 	c None",
+"a	c #E8EAF6",
+"                  ",
+"                  ",
+"                  ",
+"                  ",
+"                  ",
+"     aaaaaaaa     ",
+"     a      a     ",
+"     a      a     ",
+"     a      a     ",
+"     a      a     ",
+"     a      a     ",
+"     a      a     ",
+"     aaaaaaaa     ",
+"                  ",
+"                  ",
+"                  ",
+"                  ",
+"                  "
+};

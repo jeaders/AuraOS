@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AuraOS - xfwm4 window manager defaults.
+     AuraOS runs xfwm4 as its window manager (pulled in by the "lxqt"
+     metapackage); the branded "AuraOS" theme and the blue/violet accent on the
+     active title come from here. -->
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="theme" type="string" value="AuraOS"/>
+    <property name="repeat_urgent_blink" type="bool" value="true"/>
+    <property name="show_dock_shadow" type="bool" value="false"/>
+    <property name="urgent_blink" type="bool" value="true"/>
+    <property name="title_shadow_active" type="string" value="undersized"/>
+    <property name="title_shadow_inactive" type="string" value="undersized"/>
+    <property name="workspace_count" type="int" value="2"/>
+  </property>
+</channel>

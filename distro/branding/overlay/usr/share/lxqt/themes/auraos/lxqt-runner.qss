@@ -1,0 +1,130 @@
+/*
+ * AuraOS lxqt-runner theme
+ */
+
+#panel {
+    background: rgba(11, 17, 32, 92%);
+    border: 1px solid rgba(37, 99, 235, 55%);
+    border-radius: 10px;
+}
+
+/*
+ * Buttons
+ */
+QToolButton::menu-indicator {
+    image: none;
+}
+
+#closeButton {
+    qproperty-icon: url(lxqt-runner/close.svg);
+    margin: 2px;
+    border-radius: 5px;
+}
+
+#closeButton:hover {
+    border: 1px solid #2563EB;
+    background: rgba(37, 99, 235, 30%);
+}
+
+#actionButton {
+    qproperty-icon: url(lxqt-runner/down-arrow.svg);
+    color: rgba(41, 41, 41, 0%);
+    margin: 2px;
+    border-radius: 5px;
+}
+
+#actionButton:hover {
+    border: 1px solid #2563EB;
+    background: rgba(37, 99, 235, 30%);
+}
+
+#actionButton:pressed {
+    border: 1px solid #2563EB;
+    background: rgba(37, 99, 235, 30%);
+}
+
+/*
+ * Search line-edit
+ */
+QLineEdit {
+    background: #0B1120;
+    border: 2px solid #2563EB;
+    border-radius: 6px;
+    padding: 6px;
+    margin-bottom: 1px;
+    color: #E2E8F0;
+    selection-background-color: #2563EB;
+}
+
+/*
+ * Search results list
+ */
+#commandList {
+    border: none;
+}
+
+/*
+ * Menu
+ */
+QMenu {
+    margin: 0px;
+    padding: 4px;
+    border: 1px solid rgba(37, 99, 235, 55%);
+    border-top: 2px solid #2563EB;
+    border-radius: 8px;
+    background: #0B1120;
+    color: #E2E8F0;
+}
+
+QMenu::icon {
+    background-color: transparent;
+    border: 20px;
+}
+
+QMenu QToolButton {
+    background-color: #1E293B;
+    padding: 5px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font: bold italic;
+}
+
+QMenu::item {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 28px 6px 24px;
+    background: transparent;
+    color: #E2E8F0;
+}
+
+QMenu::item:selected {
+    background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #2563EB, stop: 1 #7C3AED);
+    color: white;
+}
+
+QMenu::item:selected:disabled {
+    background-color: palette(text);
+}
+
+QMenu::item:disabled {
+    color: #64748B;
+}
+
+QMenu::right-arrow {
+    image: url(arrow-right.svg);
+}
+
+QMenu::indicator {
+    width: 13px;
+    height: 13px;
+}
+
+QMenu::indicator:non-exclusive:unchecked {
+    image: url(unchecked.svg);
+}
+
+QMenu::indicator:non-exclusive:checked {
+    image: url(checked.svg);
+}

@@ -1,0 +1,25 @@
+/* XPM */
+static char * stick_toggled_prelight_xpm[] = {
+"18 18 3 1",
+" 	c None",
+"a	c #3A4187",
+"b	c #FFFFFF",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaabaaaaaaaaa",
+"aaaaaabbbbbaaaaaaa",
+"aaaaaabaaabaaaaaaa",
+"aaaaabbaaabbaaaaaa",
+"aaaaaabaaabaaaaaaa",
+"aaaaaabbbbbaaaaaaa",
+"aaaaaaaabaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa"
+};

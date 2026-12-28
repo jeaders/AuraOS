@@ -1,0 +1,25 @@
+/* XPM */
+static char * close_pressed_xpm[] = {
+"18 18 3 1",
+" 	c None",
+"a	c #DC2626",
+"b	c #FFFFFF",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaabbaaaabbaaaaa",
+"aaaaaabbaabbaaaaaa",
+"aaaaaaabbbbaaaaaaa",
+"aaaaaaaabbaaaaaaaa",
+"aaaaaaabbbbaaaaaaa",
+"aaaaaabbaabbaaaaaa",
+"aaaaabbaaaabbaaaaa",
+"aaaabbaaaaaabbaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa"
+};

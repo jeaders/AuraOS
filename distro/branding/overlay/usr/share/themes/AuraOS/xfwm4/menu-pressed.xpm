@@ -1,0 +1,25 @@
+/* XPM */
+static char * menu_pressed_xpm[] = {
+"18 18 3 1",
+" 	c None",
+"a	c #2563EB",
+"b	c #FFFFFF",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaabbbbbbbbbbaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaabbbbbbbbbbaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaabbbbbbbbbbaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa",
+"aaaaaaaaaaaaaaaaaa"
+};
