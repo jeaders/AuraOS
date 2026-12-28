@@ -48,10 +48,17 @@ jobs:
       - run: test -f distro/branding/overlay/etc/X11/Xsession.d/50-auraos-hidpi && echo "display scaling hook OK"
       - run: grep -q '^x11-utils$' distro/packages/base.list && echo "x11-utils (xdpyinfo) in base.list OK"
       # Regression guard: "load_video" is not a GRUB command and aborts the menu
-      # with "can't find command 'load_video'". Both hand-written configs must
-      # keep using "insmod all_video" instead.
-      - run: '! grep -q "load_video" distro/boot/grub/grub.cfg && echo "no load_video in ISO grub.cfg OK"'
-      - run: '! grep -q "load_video" distro/debian/boot/grub/grub.cfg && echo "no load_video in installed grub.cfg OK"'
+      # with "can't find command 'load_video'". Ignore comment lines (the configs
+      # document this pitfall in a comment) and only fail on a real command use.
+      - name: Guard against the non-existent load_video command
+        run: |
+          for f in distro/boot/grub/grub.cfg distro/debian/boot/grub/grub.cfg; do
+            if grep -vE '^[[:space:]]*#' "$f" | grep -q 'load_video'; then
+              echo "::error::$f calls 'load_video', which is not a GRUB command"
+              exit 1
+            fi
+          done
+          echo "no load_video in either grub.cfg OK"
       - run: test -f docs/banner.png && echo "banner OK"
 
   build-iso:
