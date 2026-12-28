@@ -17,3 +17,9 @@ Thumbs.db
 *.qcow2
 *.fd
 *~
+
+# Desktop web (prodotto personale, fuori da questa repo)
+desktop/
+main.js
+preload.js
+package.json

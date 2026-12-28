@@ -20,9 +20,6 @@ Questo documento elenca cosa è già stato realizzato e cosa resta da fare.
 - [x] Branding AuraOS completo: logo, sfondo, `os-release`, login LightDM, Calamares, GRUB e Plymouth
 - [x] Build automatizzata (`distro/build.sh`) + CI su GitHub Actions (branch `real-distro`)
 
-### Sito web / prodotto separato
-- [x] **AuraOS Web Desktop** (OS virtuale in HTML/CSS/JS) mantenuto come prodotto a sé
-
 ### Documentazione
 - [x] README principale, README distro, guide `docs/` allineate alla distro reale
 
@@ -64,14 +61,10 @@ Questo documento elenca cosa è già stato realizzato e cosa resta da fare.
 - [x] `distro/README.md` allineato alla distro reale (Impress/GIMP/Inkscape fuori dal default, zram, EFI/swap)
 - [x] `docs/github-release-checklist.md` allineato alla distro (release via CI + `make release`)
 
-### 2.8 Desktop web (prodotto separato, opzionale)
-- [x] Fix residui: `initNotepad` in `desktop/js/app.js` non è più duplicato
-- [ ] Eventuale pubblicazione come PWA / app Electron
-
 ---
 
 ## 3. Note
 
 - Prioritizzare **stabilità e compatibilità hardware** su nuove funzionalità
 - Ogni modifica alla distro va validata (`make validate`) e, quando possibile, provata su hardware reale
-- Tenere separati i due prodotti: **distro Linux** (principale) e **desktop web** (separato)
+- Il repository contiene **solo la distro Linux**: il vecchio desktop web (HTML/CSS/JS + Electron) è un progetto personale a parte.

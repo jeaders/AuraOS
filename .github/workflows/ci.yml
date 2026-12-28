@@ -13,16 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-      - run: npm install
-      - run: node --check desktop/js/app.js
-      - run: node --check main.js
-      - run: node --check preload.js
-      - run: python3 -c "import json; json.load(open('package.json')); print('package.json OK')"
-      - run: python3 -c "import json; json.load(open('desktop/manifest.json')); print('manifest OK')"
-      - run: python3 -c "from html.parser import HTMLParser; f=open('desktop/index.html'); HTMLParser().feed(f.read()); print('HTML OK')"
       - run: bash -n distro/build.sh
       - run: bash -n distro/scripts/post-install.sh
       - run: bash -n distro/scripts/live.sh

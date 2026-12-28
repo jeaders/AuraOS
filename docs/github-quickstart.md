@@ -59,7 +59,6 @@ Dopo il push, la struttura sarà:
 ```
 AuraOS/
 ├── distro/               # Sistema di build della distro (sorgente principale)
-├── desktop/              # Desktop web AuraOS (prodotto separato)
 ├── docs/                 # Documentazione
 ├── .github/workflows/    # CI/CD
 ├── README.md
@@ -67,8 +66,7 @@ AuraOS/
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── RELEASE_NOTES.md
-├── Makefile
-└── package.json
+└── Makefile
 ```
 
 ## Note Importanti
@@ -100,10 +98,6 @@ Aggiungi questi topics alla repository:
 - `operating-system`
 - `grub`
 - `kernel`
-- `html`
-- `css`
-- `javascript`
-- `electron`
 - `debian`
 
 ## Description

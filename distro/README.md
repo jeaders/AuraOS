@@ -241,7 +241,6 @@ AuraOS/
 │   └── scripts/
 │       ├── live.sh             # Bootstrap sessione live
 │       └── post-install.sh     # Configurazione post-installazione
-├── desktop/                     # Desktop web AuraOS (prodotto separato, NON incluso nell'ISO)
 ├── docs/                        # Documentazione
 └── README.md
 ```

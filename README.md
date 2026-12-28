@@ -139,26 +139,10 @@ AuraOS/
 │   │   └── usr/              # Launcher Calamares
 │   ├── packages/base.list    # Elenco pacchetti (LXQt, Calamares, firmware)
 │   └── scripts/              # live.sh, post-install.sh
-├── desktop/                  # Desktop web AuraOS (prodotto separato, NON nell'ISO)
-│   ├── index.html
-│   ├── css/style.css
-│   ├── js/app.js
-│   └── js/ai/tutor.js
 ├── docs/                     # Documentazione
-├── main.js / preload.js      # Wrapper Electron per il desktop web
 ├── Makefile                  # Automazione build
 └── README.md
 ```
-
-## Il desktop web (prodotto separato)
-
-La cartella [`desktop/`](desktop) contiene **AuraOS Web Desktop**: un sistema operativo virtuale in HTML/CSS/JavaScript puro (window manager, app, tutor AI) che gira **dentro il browser**.
-
-**Non fa parte della distro Linux leggera** (un browser completo richiederebbe 400–800 MB di RAM, incompatibile con i PC target). È mantenuto come prodotto a sé stante e può essere usato come:
-
-- **PWA**: pubblicato e "installato" dal browser
-- **App desktop Electron**: `npm install && npm start`
-- **Demo / vetrina** del progetto
 
 ## Documentazione
 

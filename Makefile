@@ -1,4 +1,4 @@
-.PHONY: help build test test-no-kvm test-install test-boot-installed test-uefi test-install-uefi test-boot-installed-uefi validate validate-desktop validate-all release clean
+.PHONY: help build test test-no-kvm test-install test-boot-installed test-uefi test-install-uefi test-boot-installed-uefi validate validate-all release clean
 
 VERSION   = 1.0-amd64
 ISO       = distro/AuraOS-$(VERSION).iso
@@ -16,7 +16,6 @@ help:
 	@echo "  test-install-uefi - Test the installer in UEFI mode"
 	@echo "  test-boot-installed-uefi - Boot the installed disk in UEFI mode"
 	@echo "  validate          - Validate the distro build files"
-	@echo "  validate-desktop  - Validate the web desktop product files"
 	@echo "  validate-all      - Run all validations"
 	@echo "  release           - Tag a release (TAG=v1.0) and push it; CI then publishes the ISO"
 	@echo "  clean             - Remove build artifacts"
@@ -71,16 +70,7 @@ validate:
 	@test -f distro/branding/grub/theme.txt && echo "grub theme OK"
 	@test -f docs/banner.png && echo "banner OK"
 
-validate-desktop:
-	@echo "Validating web desktop product..."
-	@node --check desktop/js/app.js && echo "desktop/js/app.js OK"
-	@node --check desktop/js/ai/tutor.js && echo "desktop/js/ai/tutor.js OK"
-	@node --check main.js && echo "main.js OK"
-	@node --check preload.js && echo "preload.js OK"
-	@python3 -c "import json; json.load(open('package.json')); print('package.json OK')"
-	@python3 -c "import json; json.load(open('desktop/manifest.json')); print('desktop/manifest.json OK')"
-
-validate-all: validate validate-desktop
+validate-all: validate
 
 release:
 	@test -n "$(TAG)" || { echo "Usage: make release TAG=v1.0"; exit 1; }

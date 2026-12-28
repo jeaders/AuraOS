@@ -60,9 +60,6 @@ A: Sì. Serve una CPU **a 64-bit** (Debian 13 non supporta più i 32-bit). L'ins
 **Q: Qual è l'ambiente desktop?**
 A: **LXQt**, un desktop leggero e veloce, adatto anche a PC con poca RAM.
 
-**Q: Il "desktop web" in HTML/CSS/JS fa parte della distro?**
-A: No. AuraOS Web Desktop è un **progetto separato** (un OS virtuale nel browser), non incluso nella distro. Vedi il README principale.
-
 **Q: Posso contribuire al progetto?**
 A: Assolutamente sì! Leggi [CONTRIBUTING.md](https://github.com/jeaders/AuraOS/blob/main/CONTRIBUTING.md) per iniziare.
 
