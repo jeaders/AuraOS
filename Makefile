@@ -68,6 +68,17 @@ validate:
 	@test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
 	@grep -q '^zram-tools$$' distro/packages/base.list && echo "zram-tools OK"
 	@test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+	@test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
+	@sh -n distro/debian/usr/bin/auraos-installer && echo "installer wrapper OK"
+	@sh -n distro/branding/overlay/usr/local/bin/auraos-firmware-setup.sh && echo "firmware setup OK"
+	@test -f distro/branding/overlay/usr/lib/systemd/system/auraos-firmware.service && echo "firmware service OK"
+	@test -f distro/branding/overlay/etc/xdg/lxqt/lxqt.conf && echo "lxqt config OK"
+	@test -f distro/branding/overlay/usr/share/lxqt/themes/auraos/lxqt-panel.qss && echo "auraos desktop theme OK"
+	@test -f distro/branding/overlay/usr/share/qtermwidget6/color-schemes/AuraOS.colorscheme && echo "qterminal scheme OK"
+	@grep -q '^isenkram-cli$$' distro/packages/base.list && echo "isenkram-cli OK"
+	@grep -q '^firmware-iwlwifi$$' distro/packages/base.list && echo "wifi firmware OK"
+	@grep -q '^libmpv2$$' distro/packages/base.list && echo "hypnotix deps OK"
+	@grep -q 'HYPNOTIX_DEB_SHA256' distro/build.sh && echo "hypnotix pin OK"
 	@test -f docs/banner.png && echo "banner OK"
 
 validate-all: validate

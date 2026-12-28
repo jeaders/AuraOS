@@ -37,6 +37,17 @@ jobs:
       - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
       - run: test -f distro/branding/overlay/etc/X11/Xsession.d/50-auraos-hidpi && echo "display scaling hook OK"
       - run: grep -q '^x11-utils$' distro/packages/base.list && echo "x11-utils (xdpyinfo) in base.list OK"
+      - run: test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
+      - run: sh -n distro/debian/usr/bin/auraos-installer && echo "installer wrapper OK"
+      - run: sh -n distro/branding/overlay/usr/local/bin/auraos-firmware-setup.sh && echo "firmware setup OK"
+      - run: test -f distro/branding/overlay/usr/lib/systemd/system/auraos-firmware.service && echo "firmware service OK"
+      - run: test -f distro/branding/overlay/etc/xdg/lxqt/lxqt.conf && echo "lxqt config OK"
+      - run: test -f distro/branding/overlay/usr/share/lxqt/themes/auraos/lxqt-panel.qss && echo "auraos desktop theme OK"
+      - run: test -f distro/branding/overlay/usr/share/qtermwidget6/color-schemes/AuraOS.colorscheme && echo "qterminal scheme OK"
+      - run: grep -q '^isenkram-cli$' distro/packages/base.list && echo "isenkram-cli in base.list OK"
+      - run: grep -q '^firmware-iwlwifi$' distro/packages/base.list && echo "wifi firmware in base.list OK"
+      - run: grep -q '^libmpv2$' distro/packages/base.list && echo "hypnotix deps in base.list OK"
+      - run: grep -q 'HYPNOTIX_DEB_SHA256' distro/build.sh && echo "hypnotix checksum pin OK"
       # Regression guard: "load_video" is not a GRUB command and aborts the menu
       # with "can't find command 'load_video'". Ignore comment lines (the configs
       # document this pitfall in a comment) and only fail on a real command use.
