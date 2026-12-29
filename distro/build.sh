@@ -157,6 +157,15 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
         exit \"\$rc\"
     fi
     apt-get install -y \$DPOPT squashfs-tools live-boot live-config
+
+    # Remove xscreensaver. It is only a *Recommends* of the lxqt metapackage,
+    # so purging it is clean (nothing Depends on it, the metapackage is not
+    # cascaded away). AuraOS ships its own branded locker instead - i3lock
+    # drawn by xss-lock, see the overlay autostart - and dropping the
+    # xscreensaver engine also removes the \"xscreensaver 2024, v6.09\" unlock
+    # dialog that was showing on the lock screen.
+    apt-get purge -y 'xscreensaver*' || true
+
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 "
@@ -267,11 +276,34 @@ install -Dm644 "${SCRIPT_DIR}/branding/plymouth/logo.png" \
 install -Dm644 "${SCRIPT_DIR}/branding/logo.png" \
     "${ROOTFS}/usr/share/icons/hicolor/256x256/apps/auraos.png"
 
+# Branded lock image drawn by the xss-lock/i3lock screen locker (see the
+# overlay autostart /etc/xdg/autostart/auraos-screensaver.desktop).
+install -Dm644 "${SCRIPT_DIR}/branding/lock.png" \
+    "${ROOTFS}/usr/share/auraos/branding/lock.png"
+
+# ImageMagick's "display" launcher is titled "ImageMagick (color depth=Q16)"
+# (the name carries the build's quantum depth) and that is what shows next to
+# the icon in the menu. Normalise it to a clean "ImageMagick". The glob is
+# version-agnostic: display-im6.q16.desktop today, display-imX.Y tomorrow.
+for d in "${ROOTFS}"/usr/share/applications/display-im*.desktop; do
+    [ -f "${d}" ] || continue
+    sed -i -E 's/^Name=ImageMagick.*/Name=ImageMagick/' "${d}"
+done
+
+# Rebrand the visible session name: the LightDM greeter shows the session's
+# Name field, which upstream LXQt sets to "LXQt". Rename the *display* name to
+# AuraOS only. The file name stays lxqt.desktop (which lightdm.conf's
+# user-session=lxqt points at), so the login itself is unaffected.
+if [ -f "${ROOTFS}/usr/share/xsessions/lxqt.desktop" ]; then
+    sed -i 's/^Name=.*/Name=AuraOS/' "${ROOTFS}/usr/share/xsessions/lxqt.desktop"
+fi
+
 # Scripts that must be executable. Their mode is not guaranteed by the source
 # tree or by the copy above, and a non-executable installer launcher is exactly
 # the "Installa AuraOS does nothing" bug we are fixing here.
 chmod 0755 "${ROOTFS}/usr/bin/auraos-installer"
 chmod 0755 "${ROOTFS}/usr/local/bin/auraos-firmware-setup.sh"
+chmod 0755 "${ROOTFS}/usr/local/bin/auraos-postinstall.sh"
 # The desktop launcher lives in /etc/skel so every new user gets it, and LXQt
 # (like Xfce) refuses to start a launcher that is not marked executable.
 if [ -f "${ROOTFS}/etc/skel/Desktop/auraos-installer.desktop" ]; then
@@ -357,6 +389,9 @@ HOSTSEOF
     # One-shot first-boot service (AuraOS overlay) that installs any firmware the
     # image is missing via isenkram, so Wi-Fi/GPU work on the installed system.
     enable_if_present auraos-firmware.service
+    # One-shot first-boot service (AuraOS overlay) that removes the live
+    # installer launchers from the installed system and drops the backup icon.
+    enable_if_present auraos-postinstall.service
 
     # lxqt may pull in SDDM (through its theme package); make sure LightDM is
     # the only active display manager so the greeter and autologin config apply.

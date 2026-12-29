@@ -1,0 +1,17 @@
+[Unit]
+Description=AuraOS: remove live-installer leftovers, add the backup launcher
+Documentation=man:systemd(1)
+# Run only once per installed system, and never on the live medium.
+ConditionPathExists=!/var/lib/auraos/postinstall-done
+ConditionKernelCommandLine=!boot=live
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/auraos-postinstall.sh
+# Pure filesystem work: it must not hold the boot.
+TimeoutStartSec=120
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

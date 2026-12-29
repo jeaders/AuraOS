@@ -80,6 +80,21 @@ validate:
 	@grep -q '^libmpv2$$' distro/packages/base.list && echo "hypnotix deps OK"
 	@grep -q 'HYPNOTIX_DEB_SHA256' distro/build.sh && echo "hypnotix pin OK"
 	@test -f docs/banner.png && echo "banner OK"
+	@bash -n distro/branding/overlay/usr/local/bin/auraos-postinstall.sh && echo "postinstall script OK"
+	@grep -q '^dkms$$' distro/packages/base.list && echo "dkms OK"
+	@grep -q '^broadcom-sta-dkms$$' distro/packages/base.list && echo "broadcom wifi OK"
+	@grep -q '^vokoscreen-ng$$' distro/packages/base.list && echo "screen recorder OK"
+	@grep -q '^i3lock$$' distro/packages/base.list && echo "i3lock OK"
+	@grep -q '^xss-lock$$' distro/packages/base.list && echo "xss-lock OK"
+	@grep -q '^backintime-qt$$' distro/packages/base.list && echo "backup app OK"
+	@grep -q '^timeshift$$' distro/packages/base.list && echo "timeshift OK"
+	@grep -q '^      - calamares$$' distro/branding/overlay/etc/calamares/modules/packages.conf && echo "installer removal OK"
+	@test -f distro/branding/lock.png && echo "lock screen image OK"
+	@test -f distro/branding/overlay/etc/xdg/autostart/auraos-screensaver.desktop && echo "screensaver autostart OK"
+	@test -f distro/branding/overlay/usr/lib/systemd/system/auraos-postinstall.service && echo "postinstall service OK"
+	@grep -q 'auraos-postinstall.service' distro/build.sh && echo "postinstall service enabled OK"
+	@grep -q 'branding/lock.png' distro/build.sh && echo "lock image installed OK"
+	@grep -q 'display-im\*.desktop' distro/build.sh && echo "imagemagick label fix OK"
 
 validate-all: validate
 
