@@ -92,14 +92,14 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 
 - **Desktop:** LXQt (QTerminal, PCManFM-Qt, FeatherPad, Screengrab, qps)
 - **Internet:** Firefox ESR, NetworkManager
-- **Office:** LibreOffice (Writer, Calc), qpdfview, LXImage-Qt
+- **Office:** qpdfview (PDF), LXImage-Qt
 - **Grafica:** ImageMagick
 - **Video/Audio:** VLC, MPV, Audacity, FFmpeg, vokoscreen-ng
 - **Sviluppo:** Git, Vim, Nano, Python 3 + pip, GCC/G++
 - **App moderne:** **Flatpak** con **Flathub** già configurato (per applicazioni non presenti in Debian)
 - **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 
-> **Nota:** per mantenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **Impress**, **GIMP** e **Inkscape** non sono preinstallati. Si installano a richiesta con Synaptic o `sudo apt install`.
+> **Nota:** per mantenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **LibreOffice**, **GIMP** e **Inkscape** non sono preinstallati. Si installano a richiesta con Synaptic o `sudo apt install`.
 
 ## Requisiti
 

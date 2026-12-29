@@ -42,7 +42,7 @@
 
 **Internet:** Firefox ESR, Network Manager
 
-**Office:** LibreOffice (Writer, Calc), qpdfview, LXImage-Qt
+**Office:** qpdfview (PDF), LXImage-Qt
 
 **Grafica:** ImageMagick
 
@@ -54,7 +54,7 @@
 
 **Memoria:** swap compressa **zram** (`zram-tools`, attiva di default)
 
-> **Nota:** per tenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **Impress**, **GIMP** e **Inkscape** non sono preinstallati: si installano a richiesta con Synaptic o `sudo apt install`.
+> **Nota:** per tenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **LibreOffice**, **GIMP** e **Inkscape** non sono preinstallati: si installano a richiesta con Synaptic o `sudo apt install`.
 
 ### Driver e firmware
 - `firmware-linux` / `firmware-linux-nonfree` / `firmware-misc-nonfree`

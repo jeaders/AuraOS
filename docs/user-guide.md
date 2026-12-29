@@ -56,10 +56,11 @@ Clicca sull'icona del menu e inizia a digitare: il menu LXQt cerca le applicazio
 - **Firefox ESR** è incluso per navigare nel web
 - Cronologia, preferiti e download manager integrati
 
-### Office — LibreOffice
+### Office
 
-- **LibreOffice Writer** (documenti), **Calc** (fogli di calcolo), **Impress** (presentazioni)
-- Su PC con 2 GB di RAM apri un solo documento alla volta per non saturare la memoria
+- **qpdfview** per leggere i PDF
+- Per documenti, fogli di calcolo e presentazioni installa **LibreOffice** quando ti serve: `sudo apt install libreoffice` (o da Synaptic/Flathub)
+- Su PC con 2 GB di RAM evita di tenere aperte più applicazioni pesanti insieme
 
 ### Grafica
 

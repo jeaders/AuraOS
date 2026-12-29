@@ -67,9 +67,14 @@ apt-ftparchive \
 
 if [ -n "${AURAOS_GPG_KEY:-}" ]; then
     echo "==> signing Release as ${AURAOS_GPG_KEY}"
-    gpg --batch --yes --local-user "${AURAOS_GPG_KEY}" \
+    # --pinentry-mode loopback: in CI there is no controlling TTY, so gpg's
+    # default pinentry fails the signing with "Inappropriate ioctl for device".
+    # Loopback makes gpg read the passphrase (empty here) from its own stdin
+    # instead of launching a pinentry program, which is what a non-interactive
+    # batch sign needs.
+    gpg --batch --yes --pinentry-mode loopback --local-user "${AURAOS_GPG_KEY}" \
         --clearsign -o "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release"
-    gpg --batch --yes --local-user "${AURAOS_GPG_KEY}" \
+    gpg --batch --yes --pinentry-mode loopback --local-user "${AURAOS_GPG_KEY}" \
         -abs -o "dists/${CODENAME}/Release.gpg" "dists/${CODENAME}/Release"
     echo "    signed: InRelease + Release.gpg"
 else

@@ -91,11 +91,12 @@ wget
 curl
 
 # --- Office ---
-# Writer + Calc only: Impress (presentations) is left out of the default
-# install to keep the ISO and the RAM footprint small on 2 GB machines (see the
-# optional block at the end of this file).
-libreoffice-writer
-libreoffice-calc
+# PDF viewer only. The whole LibreOffice suite is left out of the default
+# install: it is by far the heaviest single item, and shipping it pushed the ISO
+# over GitHub's 2 GiB release-asset limit. It remains a one-command install
+# (Synaptic or "sudo apt install libreoffice") from the Debian repository, so
+# nothing is lost - only the preinstalled footprint (see the optional block at
+# the end of this file).
 qpdfview
 
 # --- Graphics ---
@@ -226,9 +227,12 @@ tlp-rdw
 thermald
 
 # --- Optional apps (NOT installed by default) ---
-# Heavier applications left out to keep the ISO small and the system snappy on
-# 2 GB machines. Install them on demand with Synaptic or "sudo apt install".
-# They are deliberately commented out; uncomment any line to ship it again.
+# Heavier applications left out to keep the ISO under GitHub's 2 GiB release
+# limit and the system snappy on 2 GB machines. Install them on demand with
+# Synaptic or "sudo apt install". They are deliberately commented out;
+# uncomment any line to ship it again.
+#libreoffice-writer
+#libreoffice-calc
 #libreoffice-impress
 #gimp
 #inkscape

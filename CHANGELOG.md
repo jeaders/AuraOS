@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WiFi firmware for Broadcom / Apple hardware (`brcm80211`, `b43`)
 - Proprietary-safe microcode and GPU drivers (mesa, intel, radeon, nouveau)
 - `tlp` and `thermald` for battery and thermal management
-- Preinstalled software: Firefox ESR, LibreOffice, GIMP, Inkscape, VLC, MPV, Audacity, FFmpeg
+- Preinstalled software: Firefox ESR, VLC, MPV, Audacity, FFmpeg, qpdfview
+- Heavier apps (LibreOffice, GIMP, Inkscape) left out of the default install to keep the ISO under GitHub's 2 GiB release-asset limit; installable on demand with `sudo apt install`
 - Development tools: Git, Vim, Nano, Python 3 + pip, GCC/G++
 - Utilities: GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 - GitHub Actions CI/CD and ISO build system

@@ -213,8 +213,9 @@ sudo apt remove nome-pacchetto        # disinstalla
 sudo apt install ./programma.deb      # risolve anche le dipendenze
 ```
 
-> Le applicazioni più comuni (Firefox, LibreOffice, VLC, GIMP, Inkscape, …) sono
-> **già incluse**. Tutto il resto è a un `sudo apt install` di distanza.
+> Firefox, VLC, MPV e Audacity sono **già inclusi**; **LibreOffice**, **GIMP** e
+> **Inkscape** si installano a richiesta con `sudo apt install` (o da Synaptic).
+> Tutto il resto è a un comando di distanza.
 
 ### Applicazioni Flatpak (Flathub)
 

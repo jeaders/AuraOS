@@ -673,7 +673,11 @@ sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
 # AuraOS archive key and passes AURAOS_GPG_KEY (its UID). Local builds without a
 # key simply skip it and ship the SHA-256 only.
 if [ -n "${AURAOS_GPG_KEY:-}" ] && command -v gpg >/dev/null 2>&1; then
-    if gpg --batch --yes --armor --detach-sign --local-user "${AURAOS_GPG_KEY}" \
+    # --pinentry-mode loopback: without a controlling TTY (CI) gpg's default
+    # pinentry aborts the signature with "Inappropriate ioctl for device";
+    # loopback keeps the batch sign working where no pinentry can run.
+    if gpg --batch --yes --pinentry-mode loopback --armor --detach-sign \
+            --local-user "${AURAOS_GPG_KEY}" \
             -o "${ISO_OUTPUT}.asc" "${ISO_OUTPUT}"; then
         echo "Signature: ${ISO_OUTPUT}.asc"
     else
