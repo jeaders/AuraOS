@@ -30,10 +30,15 @@ HYPNOTIX_DEB_SHA256="8f3c8ec144f3cd7287ba0c8c71695b4505f734debd7d63a4cc1b9be2360
 CIRCLE_FLAGS_DEB_PATH="pool/main/c/circle-flags/circle-flags-svg_2.7.0_all.deb"
 CIRCLE_FLAGS_DEB_SHA256="69eb7cd284ab229b004a36a01404ff9dd4536c30fa4207f453eeebaa545bfade"
 LINUXMINT_BASES=(
-    "https://packages.linuxmint.com"
+    # The canonical host (packages.linuxmint.com) is deliberately listed LAST:
+    # from GitHub runners its connect attempts are dropped and curl only gives
+    # up after the connect timeout (~51 s per package), while this mirror
+    # answers instantly and serves byte-identical files. Trying the fast mirror
+    # first removes that dead wait; the canonical host stays as a fallback.
     "https://muug.ca/mirror/linuxmint/packages"
     "https://ftp.acc.umu.se/mirror/linuxmint.com/packages"
     "https://mirror.freedif.org/LinuxMint/packages"
+    "https://packages.linuxmint.com"
 )
 
 if [ "${EUID}" -ne 0 ]; then
