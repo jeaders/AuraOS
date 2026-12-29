@@ -8,7 +8,11 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DISTRO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUILD_DIR="/tmp/auraos-build"
-ISO_OUTPUT="${SCRIPT_DIR}/AuraOS-1.0-amd64.iso"
+# Single source of truth for the version: it names the ISO and every auraos-*
+# .deb, so the release tag, the packages and the image always agree.
+VERSION="$(cat "${SCRIPT_DIR}/VERSION")"
+ISO_OUTPUT="${SCRIPT_DIR}/AuraOS-${VERSION}-amd64.iso"
+PKG_DEB_DIR="${SCRIPT_DIR}/build/debs"
 RELEASE="trixie"
 MIRROR="http://deb.debian.org/debian"
 
@@ -39,9 +43,18 @@ fi
 
 echo "=== AuraOS Real Distro Build ==="
 echo "Base:    Debian ${RELEASE} (amd64)"
+echo "Version: ${VERSION}"
 echo "Desktop: LXQt"
 echo "Target:  64-bit PCs, low-RAM systems, MacBook late 2008"
 echo ""
+
+# Step 0: build the auraos-* Debian packages.
+# These are installed into the rootfs in step 3 (instead of copying a raw
+# overlay) so every AuraOS file is owned by a real package. That is what lets an
+# installed system receive updates to them with "apt upgrade" from the AuraOS
+# repository, rather than needing a whole new ISO.
+echo "[0/6] Building AuraOS packages (auraos-*)..."
+bash "${SCRIPT_DIR}/packaging/build-packages.sh"
 
 # Clean previous build
 rm -rf "${BUILD_DIR}"
@@ -83,6 +96,15 @@ if [ -d "${SCRIPT_DIR}/debian/usr" ]; then
     cp -r "${SCRIPT_DIR}/debian/usr" "${BUILD_DIR}/rootfs/"
 fi
 cp "${SCRIPT_DIR}/packages/base.list" "${BUILD_DIR}/rootfs/usr/share/auraos/packages/base.list"
+
+# Stage the auraos-* packages (built in step 0) inside the rootfs so step 3 can
+# install them; the chroot cannot see ${SCRIPT_DIR}.
+if ! ls "${PKG_DEB_DIR}"/*.deb >/dev/null 2>&1; then
+    echo "ERROR: no auraos-*.deb found in ${PKG_DEB_DIR} (step 0 did not run?)"
+    exit 1
+fi
+mkdir -p "${BUILD_DIR}/rootfs/tmp/auraos-debs"
+cp "${PKG_DEB_DIR}"/*.deb "${BUILD_DIR}/rootfs/tmp/auraos-debs/"
 
 # Bind the host pseudo-filesystems into the chroot. Post-install scripts
 # (systemd-tmpfiles, udev, grub, ...) require /proc, /sys and /dev; without them
@@ -157,6 +179,21 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
         exit \"\$rc\"
     fi
     apt-get install -y \$DPOPT squashfs-tools live-boot live-config
+
+    # AuraOS's own packages (auraos-*), built in step 0 and staged under /tmp.
+    # Installing them here - instead of copying a raw overlay - makes every
+    # AuraOS file owned by a real package, which is what lets an installed system
+    # later update them with "apt upgrade" from the AuraOS repository. Their
+    # dependencies come from base.list (installed just above) and are resolved
+    # from the Debian mirror, so the local .debs install cleanly.
+    rc=0
+    apt-get install -y \$DPOPT /tmp/auraos-debs/*.deb > /tmp/apt-auraos.log 2>&1 || rc=\$?
+    if [ \"\$rc\" -ne 0 ]; then
+        echo \"::error::apt auraos-* install FAILED (rc=\$rc)\"
+        grep -inE 'dpkg: error|subprocess returned error|Errors were encountered|unmet dependenc|trying to overwrite|no installation candidate' /tmp/apt-auraos.log | tail -n 8 | while IFS= read -r l; do echo \"::error::apt: \$l\"; done
+        exit \"\$rc\"
+    fi
+    rm -rf /tmp/auraos-debs
 
     # Remove xscreensaver. It is only a *Recommends* of the lxqt metapackage,
     # so purging it is clean (nothing Depends on it, the metapackage is not
@@ -257,29 +294,18 @@ fi
 # Branding overlay (os-release, LightDM, Calamares, Plymouth, wallpaper).
 cp -a "${SCRIPT_DIR}/branding/overlay/." "${ROOTFS}/"
 
-# Brand images (single source of truth in distro/branding/).
-install -Dm644 "${SCRIPT_DIR}/branding/logo.png" \
-    "${ROOTFS}/usr/share/auraos/branding/logo.png"
-install -Dm644 "${SCRIPT_DIR}/branding/wallpaper.png" \
-    "${ROOTFS}/usr/share/auraos/branding/wallpaper.png"
-install -Dm644 "${SCRIPT_DIR}/branding/calamares/debian-logo.png" \
-    "${ROOTFS}/etc/calamares/branding/debian/debian-logo.png"
-install -Dm644 "${SCRIPT_DIR}/branding/calamares/welcome.png" \
-    "${ROOTFS}/etc/calamares/branding/debian/welcome.png"
-install -Dm644 "${SCRIPT_DIR}/branding/calamares/slide1.png" \
-    "${ROOTFS}/etc/calamares/branding/debian/slide1.png"
-install -Dm644 "${SCRIPT_DIR}/branding/plymouth/logo.png" \
-    "${ROOTFS}/usr/share/plymouth/themes/auraos/logo.png"
-
-# The "auraos" icon used by the installer launchers must be resolvable from the
-# hicolor icon theme, otherwise the desktop/menu falls back to a generic icon.
-install -Dm644 "${SCRIPT_DIR}/branding/logo.png" \
-    "${ROOTFS}/usr/share/icons/hicolor/256x256/apps/auraos.png"
-
-# Branded lock image drawn by the xss-lock/i3lock screen locker (see the
-# overlay autostart /etc/xdg/autostart/auraos-screensaver.desktop).
-install -Dm644 "${SCRIPT_DIR}/branding/lock.png" \
-    "${ROOTFS}/usr/share/auraos/branding/lock.png"
+# Calamares branding images. These live under /etc/calamares, which the
+# calamares-settings-debian package also owns, so they cannot be shipped by an
+# AuraOS package (dpkg forbids two packages owning the same path) and are
+# installed here instead. Everything else visual (logo, wallpaper, lock screen,
+# plymouth, desktop themes, the "auraos" icon) now comes from the
+# auraos-branding package installed in step 3.
+for pair in \
+    "branding/calamares/debian-logo.png:etc/calamares/branding/debian/debian-logo.png" \
+    "branding/calamares/welcome.png:etc/calamares/branding/debian/welcome.png" \
+    "branding/calamares/slide1.png:etc/calamares/branding/debian/slide1.png"; do
+    install -Dm644 "${SCRIPT_DIR}/${pair%%:*}" "${ROOTFS}/${pair##*:}"
+done
 
 # ImageMagick's "display" launcher is titled "ImageMagick (color depth=Q16)"
 # (the name carries the build's quantum depth) and that is what shows next to
@@ -608,6 +634,21 @@ run_logged "xorriso" /tmp/xorriso.log \
     "${ISO_DIR}"
 
 sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
+
+# Detached GPG signature of the ISO (public-key authenticity, beyond the plain
+# checksum). Only produced when a signing key is available: CI imports the
+# AuraOS archive key and passes AURAOS_GPG_KEY (its UID). Local builds without a
+# key simply skip it and ship the SHA-256 only.
+if [ -n "${AURAOS_GPG_KEY:-}" ] && command -v gpg >/dev/null 2>&1; then
+    if gpg --batch --yes --armor --detach-sign --local-user "${AURAOS_GPG_KEY}" \
+            -o "${ISO_OUTPUT}.asc" "${ISO_OUTPUT}"; then
+        echo "Signature: ${ISO_OUTPUT}.asc"
+    else
+        echo "::warning::ISO signing failed; only the SHA-256 is available."
+    fi
+else
+    echo "Note: AURAOS_GPG_KEY not set - building without an ISO signature."
+fi
 
 echo ""
 echo "=== Build Complete ==="

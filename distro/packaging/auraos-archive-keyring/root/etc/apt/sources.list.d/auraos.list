@@ -1,0 +1,12 @@
+# AuraOS package repository.
+#
+# Served from GitHub Pages (the gh-pages branch of the AuraOS repository, under
+# /apt) and signed with the AuraOS archive key. The key is shipped in this
+# package at /usr/share/keyrings/auraos-archive-keyring.gpg and referenced
+# explicitly below, so apt verifies every package against it.
+#
+# This is what turns "apt upgrade" into an AuraOS updater: Debian security
+# fixes and AuraOS's own components (branding, the updater, system services)
+# arrive through the same command. Users can also run the graphical
+# "Aggiornamenti AuraOS" app.
+deb [signed-by=/usr/share/keyrings/auraos-archive-keyring.gpg] https://jeaders.github.io/AuraOS/apt trixie main

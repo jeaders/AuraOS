@@ -1,0 +1,24 @@
+// AuraOS: automatic SECURITY updates only.
+//
+// Debian's unattended-upgrades package already defaults its Origins-Pattern to
+// the security archive, but ships /etc/apt/apt.conf.d/20auto-upgrades with the
+// periodic run turned OFF. This drop-in is read after it (99- sorts last, and
+// APT lets a later file override an earlier scalar), so it switches the
+// periodic run ON and re-states the security-only origin to be explicit.
+//
+// Nothing here ever performs a feature/full upgrade: only Debian security
+// fixes are installed automatically, in the background, without user action.
+// Everything else (including AuraOS's own updates) stays a deliberate choice in
+// the "Aggiornamenti AuraOS" app.
+
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian";
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+
+// Do not reboot on its own; the user decides when.
+Unattended-Upgrade::Automatic-Reboot "false";

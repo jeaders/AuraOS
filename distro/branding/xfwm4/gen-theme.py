@@ -13,8 +13,8 @@ Usage:
     python3 gen-theme.py <output-dir>
 
 The generated directory is committed under
-``branding/overlay/usr/share/themes/AuraOS/xfwm4`` and copied into the rootfs
-by build.sh; re-run this script after changing the palette.
+``packaging/auraos-branding/root/usr/share/themes/AuraOS/xfwm4`` and shipped by
+the auraos-branding package; re-run this script after changing the palette.
 """
 
 import os

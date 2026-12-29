@@ -32,6 +32,7 @@
 - **Grafica:** ImageMagick
 - **Video/Audio:** VLC, MPV, Audacity, FFmpeg
 - **Sviluppo:** Git, Vim, Nano, Python 3 + pip, GCC/G++
+- **Giochi e app moderne:** **Flatpak** con **Flathub** già configurato (installa e aggiorna applicazioni in sandbox non presenti in Debian)
 - **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 - **Memoria:** swap compressa **zram** (`zram-tools`, abilitata di default)
 
@@ -42,6 +43,12 @@
 - **WiFi Broadcom / Apple**: firmware `brcm80211` e `b43`
 - **Batteria e ventole**: `tlp` e `thermald`
 - **RAM**: da 2 GB in su (4 GB consigliati)
+
+**Aggiornamenti**
+- **Repository APT AuraOS** firmato GPG (`https://jeaders.github.io/AuraOS/apt`): i componenti `auraos-*` (branding, temi, updater, servizi) si aggiornano da soli con `apt upgrade`, senza reinstallare l'ISO
+- **Aggiornamenti automatici di sicurezza** di Debian via `unattended-upgrades` (solo patch di sicurezza, nessun riavvio automatico)
+- App grafica **"Aggiornamenti AuraOS"** nel menu per controllare e installare gli aggiornamenti
+- ISO firmata GPG oltre al checksum SHA-256, verificabile con la chiave pubblica di AuraOS
 
 ### Requisiti di sistema
 

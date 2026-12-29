@@ -8,16 +8,34 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# Least privilege by default; individual jobs raise it when they must write
+# (the APT repository to gh-pages, the release assets).
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # --- Shell / Python syntax ---------------------------------------------
       - run: bash -n distro/build.sh
+      - run: bash -n distro/packaging/build-packages.sh
       - run: bash -n distro/scripts/post-install.sh
       - run: bash -n distro/scripts/live.sh
       - run: bash -n tools/qemu-smoke.sh
       - run: bash -n tools/write-usb.sh
+      - run: bash -n tools/auraos-gpg-setup.sh
+      - run: bash -n tools/build-apt-repo.sh
+      - run: sh -n distro/debian/usr/bin/auraos-installer
+      - run: sh -n distro/packaging/auraos-updater/root/usr/libexec/auraos-updater-helper
+      - name: Python syntax (AuraOS updater GUI)
+        # ast.parse only checks syntax; py_compile would drop a __pycache__ into
+        # the source tree, which build-packages.sh would then package.
+        run: python3 -c "import ast; ast.parse(open('distro/packaging/auraos-updater/root/usr/bin/auraos-updater').read())"
+
+      # --- Base image / installer -------------------------------------------
       - run: test -d distro/debian/etc && echo "debian etc OK"
       - run: test -d distro/debian/boot && echo "debian boot OK"
       - run: test -f distro/boot/grub/grub.cfg && echo "grub config OK"
@@ -27,23 +45,51 @@ jobs:
       - run: test -f distro/debian/etc/skel/Desktop/auraos-installer.desktop && echo "installer icon OK"
       - run: test -f distro/debian/etc/sudoers.d/auraos-installer && echo "installer sudoers OK"
       - run: grep -q '^calamares$' distro/packages/base.list && echo "calamares in base.list OK"
+      - run: grep -q '^      - calamares$' distro/branding/overlay/etc/calamares/modules/packages.conf && echo "installer removal OK"
+
+      # --- Branding / configuration overlay ---------------------------------
       - run: test -f distro/branding/logo.png && echo "branding logo OK"
       - run: test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
+      - run: test -f distro/branding/lock.png && echo "lock screen image OK"
       - run: test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
       - run: test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
       - run: test -f distro/branding/overlay/etc/calamares/modules/partition.conf && echo "calamares partition.conf OK"
+      - run: test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
       - run: test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
       - run: grep -q '^zram-tools$' distro/packages/base.list && echo "zram-tools in base.list OK"
       - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
-      - run: test -f distro/branding/overlay/etc/X11/Xsession.d/50-auraos-hidpi && echo "display scaling hook OK"
-      - run: grep -q '^x11-utils$' distro/packages/base.list && echo "x11-utils (xdpyinfo) in base.list OK"
-      - run: test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
-      - run: sh -n distro/debian/usr/bin/auraos-installer && echo "installer wrapper OK"
-      - run: sh -n distro/branding/overlay/usr/local/bin/auraos-firmware-setup.sh && echo "firmware setup OK"
-      - run: test -f distro/branding/overlay/usr/lib/systemd/system/auraos-firmware.service && echo "firmware service OK"
       - run: test -f distro/branding/overlay/etc/xdg/lxqt/lxqt.conf && echo "lxqt config OK"
-      - run: test -f distro/branding/overlay/usr/share/lxqt/themes/auraos/lxqt-panel.qss && echo "auraos desktop theme OK"
-      - run: test -f distro/branding/overlay/usr/share/qtermwidget6/color-schemes/AuraOS.colorscheme && echo "qterminal scheme OK"
+
+      # --- auraos-* packages (the updatable half) ---------------------------
+      - run: test -f distro/VERSION && echo "version file OK"
+      - run: test -f distro/packaging/auraos-branding/root/usr/share/lxqt/themes/auraos/lxqt-panel.qss && echo "auraos desktop theme (packaged) OK"
+      - run: test -f distro/packaging/auraos-branding/root/usr/share/qtermwidget6/color-schemes/AuraOS.colorscheme && echo "qterminal scheme (packaged) OK"
+      - run: test -f distro/packaging/auraos-desktop/root/etc/X11/Xsession.d/50-auraos-hidpi && echo "display scaling hook (packaged) OK"
+      - run: test -f distro/packaging/auraos-desktop/root/etc/xdg/autostart/auraos-screensaver.desktop && echo "screensaver autostart (packaged) OK"
+      - run: bash -n distro/packaging/auraos-system/root/usr/local/bin/auraos-firmware-setup.sh && echo "firmware setup (packaged) OK"
+      - run: bash -n distro/packaging/auraos-system/root/usr/local/bin/auraos-postinstall.sh && echo "postinstall script (packaged) OK"
+      - run: test -f distro/packaging/auraos-system/root/usr/lib/systemd/system/auraos-firmware.service && echo "firmware service (packaged) OK"
+      - run: test -f distro/packaging/auraos-system/root/usr/lib/systemd/system/auraos-postinstall.service && echo "postinstall service (packaged) OK"
+      - run: test -f distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto security upgrades OK"
+      - run: test -f distro/packaging/auraos-archive-keyring/root/etc/apt/sources.list.d/auraos.list && echo "apt source baked OK"
+      - run: grep -q 'security' distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto upgrades security-only OK"
+
+      # --- auraos-updater (GUI + privileged helper + polkit) ----------------
+      - run: test -f distro/packaging/auraos-updater/root/usr/bin/auraos-updater && echo "updater GUI OK"
+      - run: test -f distro/packaging/auraos-updater/root/usr/libexec/auraos-updater-helper && echo "updater helper OK"
+      - run: test -f distro/packaging/auraos-updater/root/usr/share/applications/auraos-updater.desktop && echo "updater menu entry OK"
+      - run: test -f distro/packaging/auraos-updater/root/usr/share/polkit-1/actions/org.auraos.updater.policy && echo "updater polkit action OK"
+      - run: grep -q 'new_pkg "auraos-updater"' distro/packaging/build-packages.sh && echo "updater packaged OK"
+
+      # --- package / repo tooling -------------------------------------------
+      - run: grep -q 'new_pkg "auraos-branding"' distro/packaging/build-packages.sh && echo "branding package declared OK"
+      - run: grep -q 'signed-by=/usr/share/keyrings/auraos-archive-keyring.gpg' distro/packaging/auraos-archive-keyring/root/etc/apt/sources.list.d/auraos.list && echo "repo signed-by pin OK"
+      - run: grep -q 'AURAOS_GPG_KEY' tools/build-apt-repo.sh && echo "repo signing hook OK"
+      - run: grep -q 'build-packages.sh' distro/build.sh && echo "packages built from build.sh OK"
+      - run: grep -q 'auraos-debs' distro/build.sh && echo "packages installed into ISO OK"
+      - run: grep -q 'detach-sign' distro/build.sh && echo "ISO signing hook OK"
+
+      # --- desktop contents -------------------------------------------------
       - run: grep -q '^isenkram-cli$' distro/packages/base.list && echo "isenkram-cli in base.list OK"
       - run: grep -q '^firmware-iwlwifi$' distro/packages/base.list && echo "wifi firmware in base.list OK"
       - run: grep -q '^libmpv2$' distro/packages/base.list && echo "hypnotix deps in base.list OK"
@@ -61,7 +107,6 @@ jobs:
           done
           echo "no load_video in either grub.cfg OK"
       - run: test -f docs/banner.png && echo "banner OK"
-      - run: bash -n distro/branding/overlay/usr/local/bin/auraos-postinstall.sh && echo "postinstall script OK"
       - run: grep -q '^dkms$' distro/packages/base.list && echo "dkms in base.list OK"
       - run: grep -q '^broadcom-sta-dkms$' distro/packages/base.list && echo "broadcom wifi driver in base.list OK"
       - run: grep -q '^vokoscreen-ng$' distro/packages/base.list && echo "screen recorder in base.list OK"
@@ -69,19 +114,27 @@ jobs:
       - run: grep -q '^xss-lock$' distro/packages/base.list && echo "xss-lock in base.list OK"
       - run: grep -q '^backintime-qt$' distro/packages/base.list && echo "backup app in base.list OK"
       - run: grep -q '^timeshift$' distro/packages/base.list && echo "timeshift in base.list OK"
-      - run: grep -q '^      - calamares$' distro/branding/overlay/etc/calamares/modules/packages.conf && echo "installer removal OK"
-      - run: test -f distro/branding/lock.png && echo "lock screen image OK"
-      - run: test -f distro/branding/overlay/etc/xdg/autostart/auraos-screensaver.desktop && echo "screensaver autostart OK"
-      - run: test -f distro/branding/overlay/usr/lib/systemd/system/auraos-postinstall.service && echo "postinstall service OK"
+      - run: grep -q '^flatpak$' distro/packages/base.list && echo "flatpak in base.list OK"
+      - run: test -f distro/packaging/auraos-system/root/etc/flatpak/remotes.d/flathub.flatpakrepo && echo "flathub remote (packaged) OK"
+      - run: grep -q 'Url=https://dl.flathub.org/repo/' distro/packaging/auraos-system/root/etc/flatpak/remotes.d/flathub.flatpakrepo && echo "flathub repo url OK"
       - run: grep -q 'auraos-postinstall.service' distro/build.sh && echo "postinstall service enabled in build.sh OK"
-      - run: grep -q 'branding/lock.png' distro/build.sh && echo "lock image installed in build.sh OK"
       - run: grep -q 'display-im\*.desktop' distro/build.sh && echo "imagemagick label fix in build.sh OK"
 
+  # ---------------------------------------------------------------------------
+  # Build the auraos-* packages and the ISO. The ISO carries the packages baked
+  # in *and* is GPG-signed when the signing key is available, so it can be
+  # verified both by SHA-256 and by signature.
+  # ---------------------------------------------------------------------------
   build-iso:
     runs-on: ubuntu-latest
     needs: validate
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        run: echo "version=$(cat distro/VERSION)" >> "$GITHUB_OUTPUT"
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -92,6 +145,8 @@ jobs:
           # by build.sh (GRUB 2.12, which still ships efi_uga for the MacBook
           # late 2008), NOT from this runner's GRUB 2.14 (which dropped UGA).
           # fonts-dejavu-core is the TrueType source grub-mkfont renders from.
+          # dpkg-dev/apt-utils/gnupg build and sign the auraos-* packages and the
+          # ISO; fakeroot is not needed (dpkg-deb --root-owner-group is used).
           sudo apt-get install -y \
             debootstrap \
             squashfs-tools \
@@ -104,11 +159,35 @@ jobs:
             qemu-utils \
             dosfstools \
             parted \
-            mtools
+            mtools \
+            dpkg-dev \
+            apt-utils \
+            gnupg \
+            gzip
+
+      - name: Import AuraOS signing key (root keyring)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.AURAOS_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "::warning::AURAOS_GPG_PRIVATE_KEY is not set; the ISO will be built without a signature."
+            exit 0
+          fi
+          # build.sh is executed through sudo, so the key must live in root's
+          # keyring (gpg run as root reads /root/.gnupg, not the runner's).
+          echo "$GPG_PRIVATE_KEY" | sudo gpg --batch --import
+          sudo gpg --batch --list-secret-keys
+
       - name: Build AuraOS ISO
+        env:
+          AURAOS_GPG_KEY: archive@auraos.local
         run: |
           chmod +x distro/build.sh
-          sudo ./distro/build.sh
+          # Pass AURAOS_GPG_KEY through sudo so build.sh signs the ISO. When the
+          # key was not imported above, build.sh logs a warning and ships the
+          # SHA-256 only - it never fails the build over a missing signature.
+          sudo AURAOS_GPG_KEY="${AURAOS_GPG_KEY}" ./distro/build.sh
+
       - name: Verify ISO structure (live payload + UEFI FAT ESP)
         run: |
           # NOTE: intentionally no "set -e", and never feed "grep -q" through a
@@ -124,7 +203,8 @@ jobs:
           # not readable without repo-admin rights, so this step must be
           # self-diagnosing from the annotations alone.
           set -uo pipefail
-          ISO=distro/AuraOS-1.0-amd64.iso
+          VERSION="${{ steps.ver.outputs.version }}"
+          ISO="distro/AuraOS-${VERSION}-amd64.iso"
           [ -f "$ISO" ] || { echo "::error::ISO not produced by build.sh"; exit 1; }
           echo "ISO: $(du -h "$ISO" | cut -f1)"
 
@@ -184,7 +264,19 @@ jobs:
             fi
           done
           [ "$esp_ok" = 1 ] || { echo "::error::no FAT ESP with EFI/BOOT/BOOTX64.EFI in the ISO"; exit 1; }
-      # Always publish the artifact, even if the structural verification above
+
+      - name: Verify ISO signature (when signed)
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          ISO="distro/AuraOS-${VERSION}-amd64.iso"
+          ASC="${ISO}.asc"
+          if [ ! -f "$ASC" ]; then
+            echo "::warning::no ISO signature produced (AURAOS_GPG_PRIVATE_KEY missing?)."
+            exit 0
+          fi
+          sudo gpg --batch --verify "$ASC" "$ISO"
+
+      # Always publish the artifacts, even if the structural verification above
       # (which is a heuristic) fails: a working ISO must never be withheld
       # because of an over-strict check. If the build itself failed there is
       # simply no file and "if-no-files-found: ignore" keeps this a no-op.
@@ -192,16 +284,94 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AuraOS-1.0-amd64
+          name: AuraOS-${{ steps.ver.outputs.version }}-amd64
           path: |
-            distro/AuraOS-1.0-amd64.iso
-            distro/AuraOS-1.0-amd64.iso.sha256
+            distro/AuraOS-${{ steps.ver.outputs.version }}-amd64.iso
+            distro/AuraOS-${{ steps.ver.outputs.version }}-amd64.iso.sha256
+            distro/AuraOS-${{ steps.ver.outputs.version }}-amd64.iso.asc
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Upload auraos-* packages artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auraos-debs
+          path: distro/build/debs/*.deb
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # Publish the auraos-* packages as a signed APT repository on GitHub Pages
+  # (gh-pages branch, /apt directory) -> https://jeaders.github.io/AuraOS/apt
+  # This is the URL baked into /etc/apt/sources.list.d/auraos.list, so installed
+  # systems update AuraOS components with "apt upgrade" without a new ISO.
+  # Runs on main and on tags, never on pull requests.
+  # ---------------------------------------------------------------------------
+  apt-repo:
+    runs-on: ubuntu-latest
+    needs: build-iso
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download auraos-* packages
+        uses: actions/download-artifact@v4
+        with:
+          name: auraos-debs
+          path: debs
+
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg gzip
+
+      - name: Import AuraOS signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.AURAOS_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "::warning::AURAOS_GPG_PRIVATE_KEY is not set; skipping APT repository publication."
+            exit 0
+          fi
+          mkdir -p "$HOME/.gnupg"
+          chmod 700 "$HOME/.gnupg"
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+
+      - name: Build and sign the APT repository
+        id: buildrepo
+        env:
+          AURAOS_GPG_KEY: archive@auraos.local
+        run: |
+          if ! gpg --batch --list-secret-keys "$AURAOS_GPG_KEY" >/dev/null 2>&1; then
+            echo "::warning::signing key not available; not publishing an unsigned repository."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash tools/build-apt-repo.sh debs apt-repo
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure no Jekyll processing
+        if: steps.buildrepo.outputs.published == 'true'
+        run: touch apt-repo/.nojekyll
+
+      - name: Deploy repository to gh-pages (/apt)
+        if: steps.buildrepo.outputs.published == 'true'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./apt-repo
+          destination_dir: apt
+          keep_files: true
+          commit_message: "apt: publish AuraOS packages (${{ github.sha }})"
+
+  # ---------------------------------------------------------------------------
   # Publishing is opt-in: it only runs for version tags (v*). Push a tag
   # (e.g. "make release TAG=v1.0") and CI rebuilds the ISO, verifies it, then
-  # attaches the ISO + SHA256 to a GitHub Release with the release notes.
+  # attaches the ISO + SHA256 (+ signature, when available) to a GitHub Release.
+  # ---------------------------------------------------------------------------
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -210,21 +380,34 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        run: echo "version=$(cat distro/VERSION)" >> "$GITHUB_OUTPUT"
+
       - name: Download ISO artifact
         uses: actions/download-artifact@v4
         with:
-          name: AuraOS-1.0-amd64
+          name: AuraOS-${{ steps.ver.outputs.version }}-amd64
           path: dist
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Locate the files regardless of how the artifact was unpacked.
+          # Locate the files regardless of how the artifact was unpacked. The
+          # signature is optional (present only when the signing key was set).
           iso="$(find dist -type f -name 'AuraOS-*.iso' | head -n1)"
           sha="$(find dist -type f -name 'AuraOS-*.iso.sha256' | head -n1)"
+          asc="$(find dist -type f -name 'AuraOS-*.iso.asc' | head -n1)"
           [ -n "$iso" ] && [ -n "$sha" ] || { echo "::error::release files not found"; exit 1; }
           ls -l "$iso" "$sha"
-          gh release create "${GITHUB_REF_NAME}" "$iso" "$sha" \
+          assets=("$iso" "$sha")
+          if [ -n "$asc" ]; then
+            ls -l "$asc"
+            assets+=("$asc")
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
             --title "AuraOS ${GITHUB_REF_NAME}" \
             --notes-file RELEASE_NOTES.md \
             --verify-tag

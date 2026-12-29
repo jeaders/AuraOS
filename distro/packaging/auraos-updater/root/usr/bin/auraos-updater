@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""AuraOS Updater - graphical front-end for system and AuraOS updates.
+
+A small Qt6 (PyQt6) window, styled to match the AuraOS desktop theme, that runs
+the privileged helper /usr/libexec/auraos-updater-helper through pkexec:
+
+    check    -> apt-get update + a simulated upgrade (what is available)
+    upgrade  -> apt-get update, then a real upgrade of every package, which
+                covers both Debian security fixes and AuraOS's own packages
+                (auraos-*) published in the AuraOS repository.
+
+The helper runs as root via pkexec; the polkit action in
+/usr/share/polkit-1/actions/org.auraos.updater.policy asks for authorisation.
+"""
+
+import os
+import shutil
+import sys
+
+from PyQt6.QtCore import Qt, QProcess
+from PyQt6.QtGui import QFont, QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+HELPER = "/usr/libexec/auraos-updater-helper"
+LOGO = "/usr/share/auraos/branding/logo.png"
+
+ACCENT = "#246DFD"
+ACCENT2 = "#8031FC"
+BG = "#0B0B1A"
+BG_CARD = "#161636"
+FG = "#F5F6FF"
+FG_DIM = "#9C9EBE"
+
+STYLE = f"""
+QWidget {{ background: {BG}; color: {FG}; font-size: 14px; }}
+QLabel#title {{ font-size: 26px; font-weight: 700; color: {FG}; }}
+QLabel#subtitle {{ font-size: 13px; color: {FG_DIM}; }}
+QLabel#status {{ font-size: 13px; color: {FG_DIM}; }}
+QFrame#card {{ background: {BG_CARD}; border-radius: 12px; }}
+QPlainTextEdit {{
+    background: #0E0E20; color: {FG_DIM}; border: 1px solid #26264a;
+    border-radius: 8px; font-family: monospace; font-size: 12px;
+}}
+QPushButton {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
+    color: white; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600;
+}}
+QPushButton:disabled {{ background: #2a2a4a; color: #6b6b8c; }}
+QPushButton#secondary {{ background: transparent; border: 1px solid #3a3a66; color: {FG}; }}
+QProgressBar {{
+    background: #0E0E20; border: none; border-radius: 4px; height: 8px; text-align: center;
+}}
+QProgressBar::chunk {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
+    border-radius: 4px;
+}}
+"""
+
+
+def os_pretty_name() -> str:
+    try:
+        with open("/etc/os-release", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("PRETTY_NAME="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "AuraOS"
+
+
+class Updater(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self.proc: QProcess | None = None
+        self.setWindowTitle("Aggiornamenti AuraOS")
+        self.resize(680, 500)
+        self._build_ui()
+
+    # -- UI -----------------------------------------------------------------
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(22, 22, 22, 22)
+        root.setSpacing(16)
+
+        header = QHBoxLayout()
+        header.setSpacing(14)
+        if os.path.exists(LOGO):
+            pic = QLabel()
+            pic.setPixmap(QPixmap(LOGO).scaled(
+                56, 56, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+            header.addWidget(pic)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        title = QLabel("AuraOS")
+        title.setObjectName("title")
+        subtitle = QLabel(f"Aggiornamenti di sistema  ·  {os_pretty_name()}")
+        subtitle.setObjectName("subtitle")
+        titles.addWidget(title)
+        titles.addWidget(subtitle)
+        header.addLayout(titles)
+        header.addStretch(1)
+        root.addLayout(header)
+
+        card = QFrame()
+        card.setObjectName("card")
+        card_l = QVBoxLayout(card)
+        card_l.setContentsMargins(16, 16, 16, 16)
+        card_l.setSpacing(12)
+
+        self.status = QLabel("Pronto. Controlla se ci sono aggiornamenti disponibili.")
+        self.status.setObjectName("status")
+        self.status.setWordWrap(True)
+        card_l.addWidget(self.status)
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setFont(QFont("Monospace", 10))
+        card_l.addWidget(self.log, 1)
+
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 1)
+        self.bar.setValue(0)
+        self.bar.setTextVisible(False)
+        card_l.addWidget(self.bar)
+
+        root.addWidget(card, 1)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(10)
+        self.btn_check = QPushButton("Controlla aggiornamenti")
+        self.btn_check.setObjectName("secondary")
+        self.btn_check.clicked.connect(lambda: self.run_helper("check"))
+        self.btn_upgrade = QPushButton("Installa aggiornamenti")
+        self.btn_upgrade.clicked.connect(lambda: self.run_helper("upgrade"))
+        buttons.addWidget(self.btn_check)
+        buttons.addStretch(1)
+        buttons.addWidget(self.btn_upgrade)
+        root.addLayout(buttons)
+
+    # -- logic --------------------------------------------------------------
+    def _append(self, text: str) -> None:
+        self.log.appendPlainText(text.rstrip("\n"))
+
+    def run_helper(self, action: str) -> None:
+        if self.proc is not None:
+            return
+        if not shutil.which("pkexec"):
+            self.status.setText(
+                "pkexec non trovato: installa il pacchetto 'pkexec' per usare l'app.")
+            return
+        if not os.path.exists(HELPER):
+            self.status.setText(f"Helper non trovato: {HELPER}")
+            return
+
+        self.log.clear()
+        self.set_running(True)
+        if action == "check":
+            self.status.setText("Ricerca aggiornamenti in corso…")
+        else:
+            self.status.setText("Installazione aggiornamenti in corso… non chiudere la finestra.")
+
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self._on_output)
+        self.proc.finished.connect(lambda code, _s: self._on_finished(action, code))
+        self.proc.start("pkexec", [HELPER, action])
+
+    def _on_output(self) -> None:
+        if self.proc is None:
+            return
+        data = bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+        self._append(data)
+
+    def _on_finished(self, action: str, code: int) -> None:
+        self.set_running(False)
+        self.proc = None
+        if code == 0:
+            if action == "check":
+                self.status.setText("Controllo completato. Premi «Installa aggiornamenti» per applicarli.")
+            else:
+                self.status.setText("Aggiornamento completato con successo.")
+        elif code == 126 or code == 127:
+            self.status.setText("Autorizzazione annullata o helper non disponibile.")
+        else:
+            self.status.setText(f"Operazione terminata con codice {code}. Vedi il dettaglio qui sopra.")
+
+    def set_running(self, running: bool) -> None:
+        if running:
+            self.bar.setRange(0, 0)          # busy indicator while the work runs
+        else:
+            self.bar.setRange(0, 1)
+            self.bar.setValue(1)
+        self.btn_check.setEnabled(not running)
+        self.btn_upgrade.setEnabled(not running)
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName("auraos-updater")
+    app.setApplicationDisplayName("Aggiornamenti AuraOS")
+    app.setStyleSheet(STYLE)
+    if os.path.exists(LOGO):
+        app.setWindowIcon(QIcon(LOGO))
+    win = Updater()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

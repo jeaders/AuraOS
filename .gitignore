@@ -14,6 +14,9 @@ Thumbs.db
 *.iml
 *.iso
 *.iso.sha256
+*.iso.asc
+__pycache__/
+*.pyc
 *.qcow2
 *.fd
 *~
@@ -30,3 +33,4 @@ Thumbs.db
 # Trascrizioni di sviluppo (analisi AI tenute solo in locale, non fanno parte
 # della distro e non devono finire nella repo pubblica)
 Analizza e Migliora Progetto*.md
+Analizza e migliora*.md

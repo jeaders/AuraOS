@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Aggiornamenti AuraOS
+GenericName=Gestore aggiornamenti
+Comment=Controlla e installa gli aggiornamenti di sistema e di AuraOS
+Exec=auraos-updater
+Icon=auraos-updater
+Terminal=false
+Categories=System;Settings;
+Keywords=update;upgrade;aggiornamenti;auraos;
+StartupNotify=true

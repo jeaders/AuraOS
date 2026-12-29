@@ -7,21 +7,50 @@ Questa guida spiega come installare AuraOS sul tuo computer.
 ### Da GitHub Releases (versione stabile)
 
 1. Vai su [Releases](https://github.com/jeaders/AuraOS/releases)
-2. Scarica `AuraOS-1.0-amd64.iso` e `AuraOS-1.0-amd64.iso.sha256`
-3. Verifica il checksum:
-   ```bash
-   shasum -a 256 -c AuraOS-1.0-amd64.iso.sha256   # macOS
-   sha256sum   -c AuraOS-1.0-amd64.iso.sha256     # Linux
-   ```
+2. Scarica questi file:
+   - `AuraOS-1.0-amd64.iso` — l'immagine
+   - `AuraOS-1.0-amd64.iso.sha256` — il checksum SHA-256
+   - `AuraOS-1.0-amd64.iso.asc` — la firma GPG (se presente)
+3. Verifica il checksum **e**, se il file `.asc` è disponibile, anche la firma.
+
+#### Verifica del checksum SHA-256
+
+```bash
+shasum -a 256 -c AuraOS-1.0-amd64.iso.sha256   # macOS
+sha256sum   -c AuraOS-1.0-amd64.iso.sha256     # Linux
+```
+
+Deve comparire `OK`. In caso contrario la ISO è corrotta o manomessa: **non
+usarla**, riscaricala.
+
+#### Verifica della firma GPG (autenticità)
+
+Il checksum da solo non prova *chi* ha prodotto l'immagine; la firma GPG sì.
+Importa una volta la chiave pubblica di AuraOS e poi verifica:
+
+```bash
+# 1. Ottieni la chiave pubblica (dal repository o dalla Release)
+curl -fsSLO https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/packaging/auraos-archive-keyring/auraos-archive-keyring.pub
+gpg --import auraos-archive-keyring.pub
+
+# 2. Verifica la firma della ISO
+gpg --verify AuraOS-1.0-amd64.iso.asc AuraOS-1.0-amd64.iso
+```
+
+L'output deve contenere `Good signature from "AuraOS Archive Signing Key"`.
+La stessa chiave firma anche il repository APT di AuraOS (vedi più sotto).
 
 ### Dall'artifact della CI (build più recente)
 
 Se non c'è ancora una release, la ISO viene costruita automaticamente ad ogni
 push. Per scaricarla:
 
-1. Vai su **Actions** → workflow **"AuraOS Real Distro CI"** → l'ultima run verde di `real-distro`
+1. Vai su **Actions** → workflow **"AuraOS Real Distro CI"** → l'ultima run verde di `build-iso`
 2. In fondo alla pagina, sezione **Artifacts**, scarica `AuraOS-1.0-amd64`
-3. Scompatta lo zip: contiene `AuraOS-1.0-amd64.iso` e `AuraOS-1.0-amd64.iso.sha256`
+3. Scompatta lo zip: contiene `AuraOS-1.0-amd64.iso`, il `.sha256` e (se firmata) il `.asc`
+
+> Gli artifact della CI scadono dopo 30 giorni. Per un download stabile usa
+> sempre la pagina **Releases**.
 
 ## Preparazione USB
 
@@ -115,8 +144,50 @@ Su sistemi **BIOS/Legacy** la partizione EFI non serve.
 
 ## Post-Installazione
 
+L'elenco dei pacchetti e gli aggiornamenti sono già configurati: AuraOS usa i
+repository ufficiali di Debian **più** il repository proprio di AuraOS.
+
 ```bash
 sudo apt update && sudo apt upgrade
+```
+
+### Aggiornamenti automatici (solo patch di sicurezza)
+
+AuraOS installa già `unattended-upgrades`, configurato per applicare
+**solamente** gli aggiornamenti di sicurezza di Debian. Le novità di funzionalità
+restano a tua scelta (nessun riavvio automatico).
+
+### Aggiornamenti AuraOS
+
+I componenti propri di AuraOS (branding, temi, updater, servizi di primo avvio)
+sono pacchetti `auraos-*` pubblicati nel repository AuraOS:
+
+```
+https://jeaders.github.io/AuraOS/apt
+```
+
+Questo repository è già configurato nel sistema (file
+`/etc/apt/sources.list.d/auraos.list`) e verificato con la chiave pubblica in
+`/usr/share/keyrings/auraos-archive-keyring.gpg`. Per aggiornarli:
+
+- **Graficamente**: apri **"Aggiornamenti AuraOS"** dal menu (menù → Sistema).
+- **Da terminale**: `sudo apt update && sudo apt upgrade`
+
+Così i componenti AuraOS si aggiornano **selettivamente**, senza reinstallare
+l'intera ISO.
+
+### Verifica del repository AuraOS
+
+La chiave che firma il repository è la stessa che firma le ISO. Per
+controllarne l'autenticità:
+
+```bash
+# La chiave pubblica è quella spedita con il sistema
+gpg --show-keys /usr/share/keyrings/auraos-archive-keyring.gpg
+
+# La firma del repository è verificata automaticamente da apt ad ogni
+# "apt update": un errore "NO_PUBKEY" o "not signed" è un campanello d'allarme.
+sudo apt update
 ```
 
 ## Installare applicazioni
@@ -144,6 +215,24 @@ sudo apt install ./programma.deb      # risolve anche le dipendenze
 
 > Le applicazioni più comuni (Firefox, LibreOffice, VLC, GIMP, Inkscape, …) sono
 > **già incluse**. Tutto il resto è a un `sudo apt install` di distanza.
+
+### Applicazioni Flatpak (Flathub)
+
+AuraOS include **Flatpak** con il negozio **Flathub** già configurato a livello
+di sistema, per installare applicazioni e **giochi** moderni (in sandbox e
+aggiornabili da soli) che non sono pacchettizzati in Debian. Non serve alcuna
+configurazione: il remote Flathub è già presente.
+
+```bash
+flatpak remote-list                    # Flathub è già elencato (system)
+flatpak search nome-app                # cerca un'applicazione
+flatpak install flathub <id.app>       # installa (es. com.valvesoftware.Steam)
+flatpak update                         # aggiorna tutte le app Flatpak
+flatpak run <id.app>                   # avvia
+```
+
+> Le applicazioni Flatpak installate a livello di sistema compaiono
+> automaticamente nel menu di LXQt.
 
 ## Troubleshooting
 

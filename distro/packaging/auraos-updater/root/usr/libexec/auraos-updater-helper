@@ -1,0 +1,55 @@
+#!/bin/sh
+# AuraOS: privileged helper for the graphical updater.
+#
+# Started as root by the auraos-updater app through pkexec (authorisation is
+# described by /usr/share/polkit-1/actions/org.auraos.updater.policy). It only
+# installs packages - it never changes the bootloader and never reboots.
+#
+# Usage:
+#   check    refresh the package lists, then a *simulated* upgrade (what is
+#            available, nothing is installed)
+#   upgrade  refresh the package lists, then install every available upgrade
+#            (Debian security fixes and AuraOS's own auraos-* packages alike)
+set -u
+
+action="${1:-check}"
+
+export DEBIAN_FRONTEND=noninteractive
+export LC_ALL=C
+export APT_LISTCHANGES_FRONTEND=none
+
+# Keep dpkg non-interactive about configuration files during an unattended run:
+# keep the existing (AuraOS) file rather than prompting, which has no stdin here.
+DPOPT="-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+
+echo "==> aggiornamento degli elenchi dei pacchetti"
+# A failing mirror must not abort the whole run: report and carry on with
+# whatever did update. (The AuraOS repository lives on GitHub Pages and may be
+# momentarily unreachable; Debian security must still reach the machine.)
+if ! apt-get update; then
+    echo "!! 'apt-get update' ha segnalato un errore su almeno una sorgente; proseguo comunque."
+fi
+
+case "${action}" in
+    check)
+        echo
+        echo "==> pacchetti aggiornabili (simulazione, nulla viene installato)"
+        apt-get -s ${DPOPT} upgrade
+        ;;
+    upgrade)
+        echo
+        echo "==> installazione degli aggiornamenti"
+        apt-get -y ${DPOPT} upgrade
+        echo
+        echo "==> pulizia dei pacchetti non piu' necessari"
+        apt-get -y autoremove
+        apt-get clean
+        ;;
+    *)
+        echo "usage: $0 {check|upgrade}" >&2
+        exit 2
+        ;;
+esac
+
+echo
+echo "Fatto."
