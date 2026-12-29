@@ -175,8 +175,13 @@ jobs:
           fi
           # build.sh is executed through sudo, so the key must live in root's
           # keyring (gpg run as root reads /root/.gnupg, not the runner's).
-          echo "$GPG_PRIVATE_KEY" | sudo gpg --batch --import
-          sudo gpg --batch --list-secret-keys
+          # A bad/rotated secret must only downgrade to an unsigned ISO, never
+          # abort the whole build (that would also skip the release + repo).
+          if ! echo "$GPG_PRIVATE_KEY" | sudo gpg --batch --import; then
+            echo "::warning::AURAOS_GPG_PRIVATE_KEY could not be imported; building an unsigned ISO."
+            exit 0
+          fi
+          sudo gpg --batch --list-secret-keys || true
 
       - name: Build AuraOS ISO
         env:
@@ -338,7 +343,10 @@ jobs:
           fi
           mkdir -p "$HOME/.gnupg"
           chmod 700 "$HOME/.gnupg"
-          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          # Never abort on a bad secret: the "buildrepo" step below already
+          # skips publication when no usable secret key is present.
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import \
+            || echo "::warning::AURAOS_GPG_PRIVATE_KEY could not be imported."
 
       - name: Build and sign the APT repository
         id: buildrepo
