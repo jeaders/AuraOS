@@ -118,6 +118,19 @@ fastfetch
 python3
 python3-pip
 
+# --- Flatpak / Flathub ---
+# Flatpak lets the user install modern sandboxed applications (and games) that
+# are not packaged in Debian, from the Flathub store. The Flathub remote is
+# preconfigured OFFLINE by the auraos-system package, which drops
+# /etc/flatpak/remotes.d/flathub.flatpakrepo - flatpak picks up remotes from
+# that directory automatically, so no network step is needed at build time.
+flatpak
+# Portals let sandboxed apps talk to the desktop (file chooser, open-uri,
+# screenshots). The LXQt backend matches this desktop and pulls no GNOME stack;
+# the base xdg-desktop-portal is its (and flatpak's) shared front-end.
+xdg-desktop-portal
+xdg-desktop-portal-lxqt
+
 # --- Utilities ---
 gparted
 synaptic
