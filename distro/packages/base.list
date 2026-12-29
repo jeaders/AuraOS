@@ -56,9 +56,28 @@ lxqt-archiver
 qps
 pavucontrol-qt
 screengrab
+# Screen recorder: vokoscreenNG (Qt, integrates with the LXQt desktop) ships the
+# user-facing "record the screen" tool alongside screengrab's still screenshots.
+vokoscreen-ng
 # Icon theme: distro-consistent, modern flat icons (also referenced by the
 # AuraOS LXQt theme in distro/branding/overlay/etc/xdg/lxqt/lxqt.conf).
 papirus-icon-theme
+
+# --- Screen lock ---
+# i3lock draws the branded AuraOS lock image; xss-lock is the tiny daemon that
+# watches logind and runs i3lock when the session is locked or the machine
+# suspends (lid close). Together they replace xscreensaver, whose unlock dialog
+# is the one that showed "xscreensaver 2024, v6.09". xscreensaver is dropped
+# from the installed system by the Calamares packages module.
+i3lock
+xss-lock
+
+# --- Backup (Time Machine style) ---
+# Back In Time: per-file snapshots (Apple Time Machine style, Qt front-end).
+# Timeshift: system snapshots. Both are installed offline so the installed
+# system has a working backup tool with no extra download.
+backintime-qt
+timeshift
 
 # --- Installer ---
 calamares
@@ -157,10 +176,21 @@ firmware-atheros
 firmware-realtek
 # firmware-b43-installer is deliberately NOT installed at build time: its
 # postinst downloads the Broadcom firmware from the internet, which is fragile in
-# the CI chroot and can abort apt (exit code 100). Add the b43 firmware offline
-# as an overlay if the MacBook Wi-Fi needs it. firmware-brcm80211 above already
+# the CI chroot and can abort apt (exit code 100). firmware-brcm80211 above already
 # covers the brcmfmac-based BCM4xxx chips.
 #firmware-b43-installer
+
+# --- Wi-Fi: Broadcom BCM4322 (MacBook late 2008) and other BCM43xx ---
+# The BCM4322 (PCI id 14e4:432b) is not driven by brcmfmac, and the open b43
+# driver needs firmware that is not distributable. The proprietary "wl" hybrid
+# driver from broadcom-sta-dkms DOES support it and carries its own binary blob,
+# so it installs fully offline: dkms builds it at install time against the kernel
+# headers already present (linux-headers-amd64 + build-essential above), and the
+# result is baked straight into the installed system. This is what makes the
+# MacBook Wi-Fi work out of the box with no post-install step.
+dkms
+broadcom-sta-dkms
+
 intel-microcode
 amd64-microcode
 
