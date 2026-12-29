@@ -125,6 +125,12 @@ mount --bind /dev/pts "${ROOTFS}/dev/pts"
 
 # Step 3: Install packages listed in base.list
 echo "[3/6] Installing packages (this can take a while)..."
+# NOTE: everything up to the closing quote below is ONE double-quoted shell
+# string. A bare double quote in it - even inside a comment - closes the string
+# early, so the chroot silently runs only the lines before it and still exits 0.
+# That exact mistake shipped a build with no auraos-* packages installed, and
+# "bash -n" cannot detect it. Rule for every chroot block here: use \" for a
+# literal double quote and \$ for a literal dollar sign; never a bare " .
 chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     set -e
     export DEBIAN_FRONTEND=noninteractive
@@ -183,7 +189,7 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     # AuraOS's own packages (auraos-*), built in step 0 and staged under /tmp.
     # Installing them here - instead of copying a raw overlay - makes every
     # AuraOS file owned by a real package, which is what lets an installed system
-    # later update them with "apt upgrade" from the AuraOS repository. Their
+    # later update them with apt upgrade from the AuraOS repository. Their
     # dependencies come from base.list (installed just above) and are resolved
     # from the Debian mirror, so the local .debs install cleanly.
     rc=0
@@ -206,6 +212,21 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 "
+
+# Guard: the auraos-* packages must actually own their files in the rootfs. A
+# silently truncated chroot script (see the NOTE before step 3) or a failed
+# install would otherwise only surface much later as a cryptic
+# "chmod: cannot access '.../auraos-firmware-setup.sh'".
+for rel in usr/local/bin/auraos-firmware-setup.sh usr/local/bin/auraos-postinstall.sh; do
+    if [ ! -f "${ROOTFS}/${rel}" ]; then
+        echo "::error::auraos-system was not installed into the rootfs (missing ${rel})"
+        exit 1
+    fi
+done
+if ! chroot "${ROOTFS}" dpkg -s auraos-system >/dev/null 2>&1; then
+    echo "::error::auraos-system is not registered with dpkg inside the rootfs"
+    exit 1
+fi
 
 # Step 3a: Install the extra desktop apps Debian does not package (Hypnotix).
 #
@@ -425,7 +446,19 @@ HOSTSEOF
         systemctl disable sddm.service || true
     fi
     systemctl enable lightdm.service || true
+
+    # Final marker: proves this whole block ran to the end. If a bare double
+    # quote truncated the script (see the NOTE before step 3) this file is
+    # absent and the host-side check below fails with a clear message.
+    touch /etc/auraos-configured
 "
+
+# Same guard as after step 3: the configuration block above must have run to the
+# end, otherwise the image would boot without a user account or a login manager.
+if [ ! -f "${ROOTFS}/etc/auraos-configured" ]; then
+    echo "::error::system configuration step was truncated (/etc/auraos-configured missing)"
+    exit 1
+fi
 
 # The chroot pseudo-filesystems must be unmounted before squashing the rootfs.
 cleanup_mounts
