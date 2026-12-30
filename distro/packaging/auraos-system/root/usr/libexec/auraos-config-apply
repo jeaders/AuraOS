@@ -49,14 +49,12 @@ echo "=== $(date -Is 2>/dev/null) applying ${SRC} ===" >>"${log}" 2>&1
     cp -f "${SRC}/overlay/${rel#./}" "${dest}" >>"${log}" 2>&1 || true
 done
 
-# 2. GRUB: AuraOS intentionally does NOT restyle the installed boot menu. A
-#    graphical theme (background pixmap + large font) is unstable on Apple EFI
-#    1.10 machines without GOP: GRUB crashes on the first redraw and the Mac
-#    resets back to the firmware, leaving the system unbootable. AuraOS 1.1 did
-#    install such a theme, so remove whatever is left and rebuild the menu so it
-#    returns to the plain text look. The live ISO keeps its own themed menu
-#    (distro/boot/grub/grub.cfg): that one is safe because its GRUB core embeds
-#    the UGA driver (efi_uga).
+# 2. GRUB: AuraOS does not use a graphical boot menu anywhere. A theme
+#    (background pixmap + large font) is unstable on Apple EFI 1.10 machines
+#    without GOP: GRUB crashes on the first redraw and the Mac resets back to
+#    the firmware, leaving the system unbootable. AuraOS 1.1 briefly shipped
+#    such a theme, so remove whatever is left and rebuild the menu so it stays
+#    in plain text. This is a no-op on a clean AuraOS 1.2 install.
 if [ -e /boot/grub/themes/auraos ] || [ -e /etc/grub.d/40_auraos_theme ]; then
     rm -rf /boot/grub/themes/auraos >>"${log}" 2>&1 || true
     rm -f  /boot/grub/fonts/auraos.pf2 >>"${log}" 2>&1 || true

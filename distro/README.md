@@ -70,7 +70,6 @@ Tutti gli asset del brand sono in `distro/branding/` e vengono applicati dalla b
 
 - **Logo** `logo.svg` (vettoriale) + `logo.png` — login, installer e impostazioni
 - **Sfondo** `wallpaper.png` — desktop (LXQt/PCManFM-Qt) e login (LightDM)
-- **GRUB** `grub-background.png` + `grub/theme.txt` — menu di avvio della ISO
 - **Calamares** `calamares/` — logo, benvenuto e slide dell'installer
 - **Plymouth** `plymouth/` — splash di avvio
 - **`overlay/`** — file applicati al rootfs **dopo** l'installazione dei pacchetti, così
@@ -125,24 +124,25 @@ sudo apt-get install -y \
     debootstrap \
     squashfs-tools \
     genisoimage \
-    grub-common \
-    grub-pc-bin \
-    grub-efi-amd64-bin \
-    grub-efi-ia32-bin \
-    fonts-dejavu-core \
     xorriso \
     syslinux-utils \
     qemu-system-x86 \
     qemu-utils \
     dosfstools \
     parted \
-    mtools
+    mtools \
+    dpkg-dev \
+    apt-utils \
+    gnupg \
+    gzip
 ```
 
-- `grub-common` → `grub-mkfont` (font grande del menu GRUB)
-- `grub-efi-ia32-bin` → core `i386-efi` (`BOOTIA32.EFI`, best-effort)
-- `fonts-dejavu-core` → TrueType da cui nasce il font del menu
 - `genisoimage` → `isoinfo`, usato dalla verifica ISO in CI
+- `dpkg-dev`/`apt-utils` → costruzione dei pacchetti `.deb`; `gnupg` → firma di ISO/repo
+
+> Nessuno strumento GRUB serve sull'host: i core GRUB (`BOOTX64.EFI`,
+> `eltorito.img`, …) e il menu (in testo semplice) vengono dalla **rootfs**
+> (Debian trixie, GRUB 2.12 con `efi_uga`), non dal GRUB dell'host.
 
 ### Build
 

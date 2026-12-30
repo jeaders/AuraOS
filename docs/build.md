@@ -17,20 +17,21 @@ sudo apt-get install -y \
     debootstrap \
     squashfs-tools \
     genisoimage \
-    grub-common \
-    fonts-dejavu-core \
     xorriso \
     syslinux-utils \
     qemu-system-x86 \
     qemu-utils \
     dosfstools \
     parted \
-    mtools
+    mtools \
+    dpkg-dev \
+    apt-utils \
+    gnupg \
+    gzip
 ```
 
-- `grub-common` fornisce `grub-mkfont` (font grande del menu) e
-  `/usr/share/grub/unicode.pf2`, `fonts-dejavu-core` il TrueType da cui nasce il
-  font, `genisoimage` fornisce `isoinfo` usato dalla verifica in CI.
+- `genisoimage` fornisce `isoinfo`, usato dalla verifica in CI. Nessuno
+  strumento GRUB serve sull'host: menu e core GRUB vengono dalla rootfs (sotto).
 
 > I core GRUB (`BOOTX64.EFI`, `eltorito.img`, …) **non** vengono presi dal GRUB
 > dell'host ma da quello **della rootfs** (Debian trixie, GRUB 2.12). L'host
@@ -57,7 +58,7 @@ Lo script, in sequenza:
 4. Rigenera l'initramfs con supporto live (`live-boot`, `live-config`)
 5. Crea il filesystem `squashfs` (compressione xz)
 6. Genera l'**ISO ibrida BIOS + UEFI**: core GRUB con `grub-mkimage` (BIOS
-   El Torito, UEFI x86_64 e i386), font del menu con `grub-mkfont`, **ESP FAT16**
+   El Torito, UEFI x86_64 e i386), menu in **testo semplice**, **ESP FAT16**
    da 16 MiB creata a mano (compatibile con i Mac Intel più vecchi) e assemblaggio
    finale con `xorriso -as mkisofs` (MBR/GPT ibrido)
 

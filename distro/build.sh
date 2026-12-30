@@ -495,38 +495,13 @@ run_logged "mksquashfs" /tmp/mksquashfs.log \
 echo "[6/6] Creating hybrid ISO..."
 ISO_DIR="${BUILD_DIR}/iso"
 mkdir -p "${ISO_DIR}/boot/grub/i386-pc" "${ISO_DIR}/boot/grub/x86_64-efi" \
-    "${ISO_DIR}/boot/grub/fonts" "${ISO_DIR}/boot/grub/themes/auraos" "${ISO_DIR}/live"
+    "${ISO_DIR}/live"
 
-# AuraOS GRUB theme (also embedded in the boot images below).
-cp "${SCRIPT_DIR}/branding/grub/theme.txt" "${ISO_DIR}/boot/grub/themes/auraos/theme.txt"
-cp "${SCRIPT_DIR}/branding/grub-background.png" "${ISO_DIR}/boot/grub/themes/auraos/background.png"
-if [ -f /usr/share/grub/unicode.pf2 ]; then
-    cp /usr/share/grub/unicode.pf2 "${ISO_DIR}/boot/grub/fonts/unicode.pf2"
-fi
-
-# Large "professional" menu font referenced by branding/grub/theme.txt as
-# "AuraOS Menu". Generated here from a TrueType font so the family name the
-# theme asks for always exists; grub-mkfont is shipped by grub-common. If no
-# font can be produced the theme falls back to the bundled Unifont above, so
-# the menu stays readable either way.
-FONT_SRC=""
-for f in \
-    /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
-    /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
-    /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf; do
-    if [ -f "${f}" ]; then
-        FONT_SRC="${f}"
-        break
-    fi
-done
-if [ -n "${FONT_SRC}" ] && command -v grub-mkfont >/dev/null 2>&1; then
-    if ! grub-mkfont -s 32 -o "${ISO_DIR}/boot/grub/fonts/auraos.pf2" \
-            -n "AuraOS Menu" "${FONT_SRC}"; then
-        echo "WARNING: grub-mkfont failed; the menu falls back to Unifont"
-    fi
-else
-    echo "WARNING: no TrueType font (or grub-mkfont) available; the menu falls back to Unifont"
-fi
+# No GRUB theme and no menu font: the boot menu is deliberately left in plain
+# text. A graphical theme (background pixmap + large font) makes GRUB crash on
+# Apple EFI 1.10 machines without GOP (MacBook late 2008): the menu returns to
+# the firmware and the machine looks unbootable. The plain text menu is drawn
+# by the firmware console, which the GRUB core's efi_uga/efi_gop drivers feed.
 
 shopt -s nullglob
 vmlinuz=( "${BUILD_DIR}/rootfs/boot"/vmlinuz-* )
@@ -622,7 +597,7 @@ grub_mkimage "${BUILD_DIR}/eltorito.img" -O i386-pc-eltorito -C auto \
 # together give the core a video backend on both GOP (UEFI 2.x) and UGA-only
 # (Apple EFI 1.10) firmware, which is what lets one ISO boot a late-2008 MacBook
 # and a modern Mac/PC alike.
-EFI_MODULES="part_msdos part_gpt fat ext2 iso9660 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot efi_gop efi_uga all_video font gfxterm png"
+EFI_MODULES="part_msdos part_gpt fat ext2 iso9660 normal linux echo test configfile search search_fs_file search_label loopback boot halt reboot efi_gop efi_uga all_video"
 EFI_MODULES_X64="$(grub_modules "${GRUB_LIB}/x86_64-efi" ${EFI_MODULES})"
 
 # Hard guard against the exact regression that shipped a black-screen ISO: if

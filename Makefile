@@ -92,7 +92,10 @@ validate:
 	@test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
 	@test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
 	@grep -q '^zram-tools$$' distro/packages/base.list && echo "zram-tools OK"
-	@test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+	@test ! -e distro/branding/grub/theme.txt && echo "no graphical grub theme OK"
+	@test ! -e distro/branding/grub-background.png && echo "no grub theme background OK"
+	@! grep -q 'set theme=' distro/boot/grub/grub.cfg && echo "live grub menu plain text OK"
+	@! grep -q 'set theme=' distro/debian/boot/grub/grub.cfg && echo "installed grub menu plain text OK"
 	@test -f distro/branding/overlay/etc/xdg/lxqt/lxqt.conf && echo "lxqt config OK"
 	# --- auraos-* packages (the updatable half) ---
 	@test -f distro/packaging/auraos-branding/root/usr/share/lxqt/themes/auraos/lxqt-panel.qss && echo "auraos desktop theme OK"

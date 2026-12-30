@@ -9,12 +9,16 @@ Questa guida aiuta a risolvere i problemi più comuni con AuraOS.
 **Sintomi**: Il computer si avvia direttamente in AuraOS o mostra errore GRUB
 
 **Soluzioni**:
-1. Ripristina GRUB da live USB:
+1. Ripristina GRUB da live USB (solo su **PC normale**):
    ```bash
    sudo mount /dev/sda1 /mnt
    sudo grub-install --boot-directory=/mnt/boot /dev/sda
    sudo update-grub
    ```
+   > **Mac (EFI Apple):** non usare mai `grub-install`, riscrive la partizione EFI
+   > e puo rompere l'avvio di macOS/rEFInd. Sui Mac limita la riparazione a
+   > `chroot` + `update-grub` dopo aver montato la ESP esistente su `/boot/efi`
+   > senza riformattarla.
 
 ### Schermata nera dopo GRUB
 

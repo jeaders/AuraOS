@@ -57,7 +57,8 @@ jobs:
       - run: test -f distro/branding/overlay/etc/calamares/modules/packages.conf && echo "calamares packages.conf OK"
       - run: test -f distro/debian/etc/default/zramswap && echo "zramswap config OK"
       - run: grep -q '^zram-tools$' distro/packages/base.list && echo "zram-tools in base.list OK"
-      - run: test -f distro/branding/grub/theme.txt && echo "grub theme OK"
+      - run: test ! -e distro/branding/grub/theme.txt && echo "no graphical grub theme OK"
+      - run: test ! -e distro/branding/grub-background.png && echo "no grub theme background OK"
       - run: test -f distro/branding/overlay/etc/xdg/lxqt/lxqt.conf && echo "lxqt config OK"
 
       # --- auraos-* packages (the updatable half) ---------------------------
@@ -117,6 +118,19 @@ jobs:
             fi
           done
           echo "no load_video in either grub.cfg OK"
+      # Regression guard: the boot menus must stay in plain text. A graphical
+      # theme (background + large font) makes GRUB crash on Apple EFI 1.10
+      # machines without GOP (late-2008 MacBook), so no grub.cfg may switch to
+      # gfxterm/theme. Comment lines are ignored (they document this pitfall).
+      - name: Guard against a graphical GRUB menu
+        run: |
+          for f in distro/boot/grub/grub.cfg distro/debian/boot/grub/grub.cfg; do
+            if grep -vE '^[[:space:]]*#' "$f" | grep -qE 'set theme=|terminal_output gfxterm'; then
+              echo "::error::$f configures a graphical GRUB menu, unstable on Apple EFI 1.10"
+              exit 1
+            fi
+          done
+          echo "both grub.cfg files stay in plain text OK"
       - run: test -f docs/banner.png && echo "banner OK"
       - run: grep -q '^dkms$' distro/packages/base.list && echo "dkms in base.list OK"
       - run: grep -q '^broadcom-sta-dkms$' distro/packages/base.list && echo "broadcom wifi driver in base.list OK"
@@ -150,20 +164,17 @@ jobs:
         run: |
           sudo apt-get update
           # genisoimage is kept for "isoinfo", used by the ISO verification
-          # step below. Only grub-common is needed on the host: it ships
-          # grub-mkfont (large menu font) and /usr/share/grub/unicode.pf2. The
-          # GRUB core images and modules are taken from the trixie rootfs built
-          # by build.sh (GRUB 2.12, which still ships efi_uga for the MacBook
-          # late 2008), NOT from this runner's GRUB 2.14 (which dropped UGA).
-          # fonts-dejavu-core is the TrueType source grub-mkfont renders from.
-          # dpkg-dev/apt-utils/gnupg build and sign the auraos-* packages and the
-          # ISO; fakeroot is not needed (dpkg-deb --root-owner-group is used).
+          # step below. No host GRUB tooling is needed: the GRUB core images,
+          # modules and the (plain text) menu are all taken from the trixie
+          # rootfs built by build.sh (GRUB 2.12, which still ships efi_uga for
+          # the MacBook late 2008), NOT from this runner's GRUB 2.14 (which
+          # dropped UGA). dpkg-dev/apt-utils/gnupg build and sign the auraos-*
+          # packages and the ISO; fakeroot is not needed (dpkg-deb
+          # --root-owner-group is used).
           sudo apt-get install -y \
             debootstrap \
             squashfs-tools \
             genisoimage \
-            grub-common \
-            fonts-dejavu-core \
             xorriso \
             syslinux-utils \
             qemu-system-x86 \

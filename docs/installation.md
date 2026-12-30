@@ -195,12 +195,10 @@ non possono essere posseduti da un pacchetto (dpkg non lo permette), quindi
 vengono copiati dai percorsi reali da `/usr/libexec/auraos-config-apply`, lanciato
 dal `postinst`; il tema Plymouth diventa attivo con `update-initramfs -u`.
 
-> **Il menu di avvio GRUB del sistema installato resta in testo semplice.**
-> Un tema grafico (sfondo + font grande) rende instabile GRUB sui Mac con EFI
-> 1.10 privi di GOP — il menu va in crash al primo ridisegno e la macchina
-> ritorna al firmware (rEFInd) — quindi AuraOS **non lo applica mai** lì. Il menu
-> tematico esiste solo sull'ISO live, il cui core GRUB include il driver UGA
-> (`efi_uga`).
+> **Il menu di avvio GRUB è in testo semplice, sempre.** Un tema grafico (sfondo
+> + font grande) rende instabile GRUB sui Mac con EFI 1.10 privi di GOP — il menu
+> va in crash al primo ridisegno e la macchina ritorna al firmware (rEFInd) —
+> quindi AuraOS non lo usa mai, né sulla ISO live né sul sistema installato.
 
 ### Verifica del repository AuraOS
 
