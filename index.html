@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuraOS — Linux leggero per PC e Mac datati</title>
+<meta name="description" content="AuraOS è una distribuzione Linux basata su Debian 13 trixie con desktop LXQt: ridà vita a PC a 64-bit, macchine con poca RAM e Mac con EFI Apple. ISO ibrida BIOS/UEFI, repository APT firmato GPG.">
+<meta name="theme-color" content="#0b0b14">
+<meta property="og:title" content="AuraOS — Linux leggero per PC e Mac datati">
+<meta property="og:description" content="Debian 13 trixie + LXQt. ISO ibrida BIOS/UEFI, installer Calamares, aggiornamenti via repository APT firmato GPG.">
+<meta property="og:type" content="website">
+<link rel="icon" href="https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/branding/logo.png">
+<style>
+  :root{
+    --bg:#0b0b14;
+    --bg-soft:#12121f;
+    --card:#161627;
+    --border:#26263c;
+    --fg:#eceaf6;
+    --muted:#a4a1bd;
+    --accent:#246dfd;
+    --accent-2:#8031fc;
+    --radius:16px;
+    --maxw:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  .glow{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 15% 0%, rgba(36,109,253,.22), transparent 60%),
+      radial-gradient(55% 40% at 85% 5%, rgba(128,49,252,.20), transparent 60%);
+  }
+
+  /* header */
+  header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);
+    background:rgba(11,11,20,.72);border-bottom:1px solid var(--border)}
+  .nav{display:flex;align-items:center;gap:14px;height:66px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px;font-size:1.15rem}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  .brand span b{background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  nav{margin-left:auto;display:flex;gap:26px;font-size:.94rem}
+  nav a{color:var(--muted);transition:color .2s ease}
+  nav a:hover{color:var(--fg)}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:11px 20px;border-radius:11px;font-weight:600;font-size:.95rem;
+    border:1px solid transparent;transition:transform .16s ease,box-shadow .2s ease,background .2s ease;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;
+    box-shadow:0 10px 30px -12px rgba(90,70,255,.85)}
+  .btn-ghost{border-color:var(--border);color:var(--fg);background:rgba(255,255,255,.02)}
+  .btn-ghost:hover{border-color:#3a3a58}
+
+  /* hero */
+  .hero{padding:96px 0 72px;text-align:center}
+  .pill{display:inline-block;padding:6px 14px;border:1px solid var(--border);border-radius:999px;
+    font-size:.82rem;color:var(--muted);background:rgba(255,255,255,.02);margin-bottom:26px}
+  .hero h1{font-size:clamp(2.3rem,6vw,4rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em}
+  .hero h1 b{background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{max-width:660px;margin:0 auto 34px;color:var(--muted);font-size:clamp(1.02rem,2.2vw,1.22rem)}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+  /* sections */
+  section{padding:56px 0}
+  .kicker{color:var(--accent-2);font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    font-size:.76rem;margin-bottom:10px}
+  h2{font-size:clamp(1.5rem,3.6vw,2.1rem);margin:0 0 12px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:620px;margin:0 0 34px}
+
+  .grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg-soft));
+    border:1px solid var(--border);border-radius:var(--radius);padding:24px;
+    transition:transform .18s ease,border-color .2s ease}
+  .card:hover{transform:translateY(-4px);border-color:#35355a}
+  .card h3{margin:0 0 8px;font-size:1.06rem}
+  .card p{margin:0;color:var(--muted);font-size:.94rem}
+  .icon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(36,109,253,.20),rgba(128,49,252,.20));
+    border:1px solid var(--border);margin-bottom:16px;font-size:1.15rem}
+
+  .split{display:grid;gap:28px;grid-template-columns:1fr 1fr;align-items:start}
+  pre{background:#0d0d18;border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+    overflow:auto;font-size:.86rem;line-height:1.55}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  pre code{color:#d7d5ec}
+  .note{color:var(--muted);font-size:.86rem;margin-top:12px}
+  .fp{font-family:ui-monospace,Menlo,Consolas,monospace;color:#cdb8ff;word-break:break-all}
+
+  footer{border-top:1px solid var(--border);padding:34px 0;color:var(--muted);font-size:.9rem}
+  .foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:var(--fg)}
+
+  @media (max-width:760px){
+    nav{display:none}
+    .split{grid-template-columns:1fr}
+    .hero{padding:72px 0 48px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <img src="https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/branding/logo.png" alt="Logo AuraOS">
+      <span><b>Aura</b>OS</span>
+    </a>
+    <nav>
+      <a href="#caratteristiche">Caratteristiche</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#aggiornamenti">Aggiornamenti</a>
+      <a href="https://github.com/jeaders/AuraOS/blob/main/docs/installation.md">Guida</a>
+    </nav>
+    <a class="btn btn-primary" href="https://github.com/jeaders/AuraOS/releases">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero wrap">
+    <span class="pill">Debian 13 "trixie" · LXQt · amd64</span>
+    <h1>Ridai vita al <b>tuo computer</b>.</h1>
+    <p class="lead">
+      AuraOS è una distribuzione Linux leggera e curata per PC a 64-bit, macchine con poca RAM
+      e Mac con EFI Apple. ISO ibrida <strong>BIOS + UEFI</strong>, installer grafico e un
+      repository proprietario che tiene il sistema aggiornato senza mai riscrivere la chiavetta.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/jeaders/AuraOS/releases">Scarica AuraOS</a>
+      <a class="btn btn-ghost" href="https://github.com/jeaders/AuraOS">Vedi su GitHub</a>
+    </div>
+  </section>
+
+  <section id="caratteristiche" class="wrap">
+    <div class="kicker">Perché AuraOS</div>
+    <h2>Leggera, completa, pronta all'uso</h2>
+    <p class="sub">Un desktop moderno su hardware che gli altri sistemi hanno abbandonato.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon">🪶</div>
+        <h3>Pensata per il vecchio hardware</h3>
+        <p>LXQt su Qt6, swap compressa con zram e un set di applicazioni essenziali: gira bene già da 2&nbsp;GB di RAM.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🍎</div>
+        <h3>Amica dei Mac</h3>
+        <p>Partizione EFI Apple riusata senza formattazione, per convivere con macOS. Firmware Broadcom incluso per il Wi‑Fi.</p>
+      </div>
+      <div class="card">
+        <div class="icon">💿</div>
+        <h3>ISO ibrida BIOS + UEFI</h3>
+        <p>Una sola immagine che avvia sia su PC legacy sia su macchine UEFI. Installazione in pochi minuti con Calamares.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🔄</div>
+        <h3>Aggiornamenti senza reinstallare</h3>
+        <p>Repository APT proprietario firmato GPG e app grafica di aggiornamento: i componenti AuraOS arrivano con un semplice <code>apt upgrade</code>.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🎨</div>
+        <h3>Identità visiva curata</h3>
+        <p>Tema, logo e sfondi dedicati su desktop, login, GRUB, Calamares e Plymouth. Niente look "predefinito".</p>
+      </div>
+      <div class="card">
+        <div class="icon">💾</div>
+        <h3>Backup in stile Time Machine</h3>
+        <p>Back In Time e Timeshift già installati, con lo strumento di backup al posto dell'icona dell'installer.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="hardware" class="wrap">
+    <div class="split">
+      <div>
+        <div class="kicker">Requisiti</div>
+        <h2>Cosa serve</h2>
+        <div class="grid" style="grid-template-columns:1fr">
+          <div class="card"><h3>Minimi</h3><p>CPU x86_64 · 2&nbsp;GB RAM · 16&nbsp;GB disco · BIOS o UEFI</p></div>
+          <div class="card"><h3>Consigliati</h3><p>Core 2 Duo o superiore · 4&nbsp;GB+ RAM · SSD 32&nbsp;GB+ · UEFI</p></div>
+        </div>
+        <p class="note">Debian 13 non supporta più l'i386: serve una CPU a 64-bit.</p>
+      </div>
+      <div>
+        <div class="kicker">Integrità</div>
+        <h2>Verifica il download</h2>
+        <pre><code>sha256sum -c AuraOS-1.0-amd64.iso.sha256   # integrità
+gpg --verify AuraOS-1.0-amd64.iso.asc       # autenticità</code></pre>
+        <p class="note">
+          Chiave di firma AuraOS (fingerprint):<br>
+          <span class="fp">57A1 873D A3FC 3887 89D4 8467 71C6 100A 5185 1284</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="aggiornamenti" class="wrap">
+    <div class="kicker">Repository APT</div>
+    <h2>Aggiorna una installazione esistente</h2>
+    <p class="sub">
+      Su un sistema AuraOS già installato il repository è configurato e verificato con la chiave
+      pubblica in <code>/usr/share/keyrings/auraos-archive-keyring.gpg</code>. Basta aggiornare:
+    </p>
+    <pre><code>sudo apt update && sudo apt upgrade
+
+# oppure, graficamente: menu → Sistema → "Aggiornamenti AuraOS"</code></pre>
+    <p class="note">
+      Un errore <code>NO_PUBKEY</code> o <em>not signed</em> durante <code>apt update</code> è un
+      campanello d'allarme: verifica la chiave prima di procedere.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 AuraOS · Rilasciato sotto licenza MIT</div>
+    <div>
+      <a href="https://github.com/jeaders/AuraOS/releases">Releases</a> ·
+      <a href="https://github.com/jeaders/AuraOS/blob/main/docs/installation.md">Installazione</a> ·
+      <a href="https://github.com/jeaders/AuraOS/issues">Issue</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
