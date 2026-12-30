@@ -1,0 +1,74 @@
+Package: auraos-archive-keyring
+Version: 1.0
+Architecture: amd64
+Maintainer: AuraOS Project <auraos@github.com>
+Depends: gnupg
+Filename: pool/main/a/auraos-archive-keyring/auraos-archive-keyring_1.0_amd64.deb
+Size: 2140
+MD5sum: 4b01c6fd0cafa1be870c8562389dfd53
+SHA1: 74a0c8f80f5f092e6254657c0bc518a5460375bd
+SHA256: 7682519ac836b35b41957b3e0a5da0b35f45ad51b9e20b3f8231602dd2265b46
+Section: misc
+Priority: optional
+Homepage: https://github.com/jeaders/AuraOS
+Description: GPG key and APT source for the AuraOS package repository
+
+Package: auraos-branding
+Version: 1.0
+Architecture: amd64
+Maintainer: AuraOS Project <auraos@github.com>
+Filename: pool/main/a/auraos-branding/auraos-branding_1.0_amd64.deb
+Size: 648080
+MD5sum: 77a91807e60a2804ba29a552d3bb817a
+SHA1: 8f0a5f97a0c4c047a52387826f068b42145fb2ae
+SHA256: 3a066e16da1bc67f582f713a9fe5510c2e292782e2ae6428e9c60e77b66d6962
+Section: misc
+Priority: optional
+Homepage: https://github.com/jeaders/AuraOS
+Description: AuraOS branding: logo, wallpaper, lock screen and desktop themes
+
+Package: auraos-desktop
+Version: 1.0
+Architecture: amd64
+Maintainer: AuraOS Project <auraos@github.com>
+Depends: xss-lock, i3lock
+Filename: pool/main/a/auraos-desktop/auraos-desktop_1.0_amd64.deb
+Size: 2060
+MD5sum: da99c142e81c8aa0b64973506ed65797
+SHA1: 02e090d080d62b45617f5c0dea34b04f4a0cdb96
+SHA256: 71c2810ba54e3dcbdee6a0d9360e5645e9b73f5b8b96b19b068b05d8082d284a
+Section: misc
+Priority: optional
+Homepage: https://github.com/jeaders/AuraOS
+Description: AuraOS desktop session integration (branded screen lock, HiDPI)
+
+Package: auraos-system
+Version: 1.0
+Architecture: amd64
+Maintainer: AuraOS Project <auraos@github.com>
+Depends: isenkram-cli, unattended-upgrades, flatpak
+Filename: pool/main/a/auraos-system/auraos-system_1.0_amd64.deb
+Size: 6380
+MD5sum: 137480d71b70791ebbd4927a547fddda
+SHA1: a5753a50e74533c4cdebf94dd9c60e445f362f65
+SHA256: 966688afb8f7ba3b766dcdecc97cc978772e52732897b9fa5185ed8ebd7f2ce7
+Section: misc
+Priority: optional
+Homepage: https://github.com/jeaders/AuraOS
+Description: AuraOS system integration: first-boot services, security auto-updates and Flathub
+
+Package: auraos-updater
+Version: 1.0
+Architecture: amd64
+Maintainer: AuraOS Project <auraos@github.com>
+Depends: python3-pyqt6, pkexec, lxqt-policykit, apt
+Filename: pool/main/a/auraos-updater/auraos-updater_1.0_amd64.deb
+Size: 47986
+MD5sum: df5c0018cf0b782e7e9c119d81661f53
+SHA1: a058d87afb163f6d5f6d2f6ab560cc1eec822692
+SHA256: 651c9e0d326dfe6dfa628733808a00b095da2312d541cf34b484ad7b1070a48d
+Section: misc
+Priority: optional
+Homepage: https://github.com/jeaders/AuraOS
+Description: AuraOS graphical updater for system and AuraOS updates
+

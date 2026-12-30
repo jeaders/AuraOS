@@ -1,0 +1,41 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: trixie
+Components: main
+Date: Wed, 30 Dec 2026 15:03:06 +0000
+Description: AuraOS package repository
+Label: AuraOS
+Origin: AuraOS
+Suite: trixie
+MD5Sum:
+ fddfd1967ba5a19a40af88aad3000aac              175 Release
+ 848f4bc163dcc8283756b6e0f2d79384             2660 main/binary-amd64/Packages
+ 0992ed5cd790c051a14b445560c7f6d7             1053 main/binary-amd64/Packages.gz
+SHA1:
+ 750f23abb90c69bb47e5a9513d73e520f8508866              175 Release
+ d02e07eb553d69361e009a0be20cf74bff14b251             2660 main/binary-amd64/Packages
+ 878a05b66d51147ebc5704cdbd202a00e19058f0             1053 main/binary-amd64/Packages.gz
+SHA256:
+ fd3d2831b382c5a64e4351e0e905ad3de7e3c1ebe8ccd7d76411ec0483a1696c              175 Release
+ 50528e0b81781d6102fe6ba27c2751a6785af4c7c98c713d1cafb49837e54ee0             2660 main/binary-amd64/Packages
+ 31f14855d2817909651da9ae26fb487f8926260fbb64bafaa647040f5a32fa8f             1053 main/binary-amd64/Packages.gz
+SHA512:
+ 23d1eca677acda7b6fa58227fc225f04e4e4a824340ff587d91ec93e06f8f683e965c2bac4d5b123a1b89545a05b962dbbcc825f5aae946810e268ff73ad3788              175 Release
+ 404f462a3bb9abb5218363b82ce7371fb270ca9676f5a8e122812240d05941fc0d9ccb60798c55bec915a281bab8d72409a97337c244fc121ea884676d957b36             2660 main/binary-amd64/Packages
+ 4a7f1837b7fe91206eb45f507d7ef82d99b0cea3c2f8b2ebc9c384250bc1e08952b14534da2f46c28ebc8c219a87c230fb4d3c377c9178f6ad2e2784884cdbad             1053 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQHJBAEBCgAzFiEEV6GHPaP8OIeJ1IRnccYQClGFEoQFAms1HSoVHGFyY2hpdmVA
+YXVyYW9zLmxvY2FsAAoJEHHGEApRhRKEggkL/jkHpzeV3jAGkGmnKN3G07O2MZca
+9ef35le1msYUfnEwRS1Z+5QypBgFA/5XUcfrNMZr1J+zrs69q12NuhsMfltMvbru
+2PK8h7LNwageHykn7Ytj8qIm5inWgiGHELJ5RM5HeV0j9ORwa/qmahFIWb6XdXjw
+ZmFLtTs3TgbNKyVuf+nSOkvzJ6ZZ4gvDydHuobiRJYuS4oLMEF0lnZ94tGyo8Ui8
+2P+GA3AdQW6n3BXNbYlec8U2AkFjY3bacQ2mwP4CtiQy3p/Giz+E3QnzgOLkH4Ks
+/g6MlPGRIMrOQckfjeBDrdbZzQn7mywqp9I0gVcRAENUZP1LojHV4lplvtoi1L4p
+NcRR3ATNjFkEef+KJ5arl0+58u0PzP5QIlqKJvo2gVnwzqhzQQ9+2GoWvn1BmaO8
+wQ0XMZaimHxP9xwyGTcR+Sw6sWx2LOoTS1UEAfbbCeVdndOvM2AMpJWoiFlVGc+j
+sOwSl9ui3iaZVwztnbD/SFD1GNCRFthXcngYKA==
+=kn6v
+-----END PGP SIGNATURE-----
