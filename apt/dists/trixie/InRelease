@@ -4,38 +4,38 @@ Hash: SHA512
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Wed, 30 Dec 2026 23:04:22 +0000
+Date: Wed, 30 Dec 2026 23:09:29 +0000
 Description: AuraOS package repository
 Label: AuraOS
 Origin: AuraOS
 Suite: trixie
 MD5Sum:
- ebe2d7e223a311b92502e13e911b47fc              175 Release
- 8428e13ba996f36934a474e1a52d5592             2661 main/binary-amd64/Packages
- 658ba94a4c8272c69d0d453887e70546             1075 main/binary-amd64/Packages.gz
+ dbcb068ba6bd4bd4403021d99dd4078c              175 Release
+ 518155d5b636842606b1fc3cec34c8f4             2661 main/binary-amd64/Packages
+ debc6cd26ea187fcec99629129e0d743             1074 main/binary-amd64/Packages.gz
 SHA1:
- bb56c778add10268da3f06b43c158ce15be00e1e              175 Release
- a48019ec264942076bd37c78e27bf9cd5381b7af             2661 main/binary-amd64/Packages
- 3c5fcdbb61aba779f40ef28574b5b6e98a3c3be5             1075 main/binary-amd64/Packages.gz
+ 904b49a7ac911214910e951cd6870510ddfabb68              175 Release
+ 02d621f177161767d564c4dfb5ffdf79afde1866             2661 main/binary-amd64/Packages
+ 0525f644afcaf57c1018ebb1a478109a093a4035             1074 main/binary-amd64/Packages.gz
 SHA256:
- 835dc1194812f202b2be292ed409fc158c3aa6fade596cd612e167bea9eda541              175 Release
- d6103a858aaee64f25907511667c669026598daf8480f638f36b549a044d6ea3             2661 main/binary-amd64/Packages
- d70471108cb066d51f77243e457d1ff734ad87e2954211cd6781ca89c4e0a105             1075 main/binary-amd64/Packages.gz
+ 3bfb970eedf1cdc0f192a9dd6d7cfe9887dbca5522c0da0d99a32bfcb5fffe41              175 Release
+ 951443e0a8b23d2c5045f55a06293746ba6f0ffaa2d041a7cf2a95150c32aca6             2661 main/binary-amd64/Packages
+ 73eb6121405438fc5ab3009e889f0703c7aed01571fd02f147be344650e7f606             1074 main/binary-amd64/Packages.gz
 SHA512:
- c8d204f995d9c05e6efd85a3ce1a22fb43b304d43de5d26022ad5143adf4df22e8ea91bcc068933d38b8344d11c1e68787217adea8339960850b7d5aad8df324              175 Release
- cc8613514bb07868380124ce1c0bf1b17ae02e7ad064c2b549a5c60040318e688b634148182faa3f688f776f721e6deb085119ab46cc38fa10c369876d87af28             2661 main/binary-amd64/Packages
- beb0bb269e952546bbf85fced355d917f78abe75c799da10277ef1025bfbfe0d3fc2ad1c0010dfd9c32d910e804a7773a1afb89e71c4119cfe5187a4ab707405             1075 main/binary-amd64/Packages.gz
+ e8e4fad9bba1796351740bdf23f8bae6b9473299e6805dcfe9c9f66b575e70c17b6e64b0ce93dd90f3feff9135a19153fd040da755fb1e6472ccd798252f0a8d              175 Release
+ b14d3400a371cf9ee25376ebd4f3fa3d6443bd37e111c125505d291e63ee505576a44ff3f72e303e7fd5d8963aab47819d873e4a4ac4f48ba956960e19734874             2661 main/binary-amd64/Packages
+ 62bcb838f319c3ed60c57e9ede1bff1a3ef0f6e1c449cc61d30c82463ab45d7ba231baccb3e9457c03677dcb0d5364ec8f6cc82d72c14076ff6d834f4fedc3fc             1074 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQHJBAEBCgAzFiEEV6GHPaP8OIeJ1IRnccYQClGFEoQFAms1jfYVHGFyY2hpdmVA
-YXVyYW9zLmxvY2FsAAoJEHHGEApRhRKEJzUL/35wLmYnO4rdNuY9iFQPcpFeF41e
-maztj/m3M6OX9hSe7+A9B4NiiwzGF2yUCN3h1h2hLjUmBX6IW6j6Tdm7Y3CH4xRR
-kGPAuuHrX3fOKFZu4ne5ZF4T23+T9tyoEqPYXgDYHuf2j7F2xKeTqFZH1jgmYLQo
-tNYf5MV5EhsmfgN9idbCd2rznNn/P+oDektn5y3m4/FyATYa9KwLflmUKKKTNEmk
-XtfWvpIw4s/brwZxZCMFzVFcg84mO5RwF7jyrvHyyCMazGDFZa+z9rQ/0nxKS7j8
-PYsuGt2T93kYGlX4KnHHvxsQFI8/kDismJ8DwSLRhJtsgBv2+7dYWTd9kKOFpJ+n
-di+tKkl7u0vx0bkVW2hwjnk8WQQSYQzl7cJ+5UVivZI9Z7hU82UPKlsKWSLcwTNu
-2sL3K+hgO3SLeq0Ygb0axIznSbiY28ECRZSHnHuofkr9tVRB1bXUI5J14u3zJ/gJ
-jsoLCmCNSzjyKueWqpyIZCbneTiz+RzeKSK6Vg==
-=X4sK
+iQHJBAEBCgAzFiEEV6GHPaP8OIeJ1IRnccYQClGFEoQFAms1jykVHGFyY2hpdmVA
+YXVyYW9zLmxvY2FsAAoJEHHGEApRhRKEopgMALDsiSyWKvlgYVD2k5zuEDrRuf+6
+CAuVMLtA9EVIpiX/uomrP9cSuqpaARaAYPWwAHBtRrBZ1Drv8ab/cU+VOLFrJUqd
+B6DV+9DLs9rNH2Pq26q4nzPRtxNHG5QgH8uFOZEDhW7tT6xifm2dHDXcv5LHzDcC
+neYFdhC4S2TsxteyDobfY0uPau3trQz6R82xiAwkOB/mGqmhUHDtKTP8XUyYiIF0
+NzbejWjPr8k6APdhmO/n19Mv/MQzC+wGbrgqDKEDv6rui2jWvP+l1k4z6gRPrz2F
+n965XlLjpq+cQwaOcB/kC3FlX86/AwRHvYITaAONkBqPM79L3z4Ofujf5ErvrVN3
+rC/ZP5KQTKDyI0LNRu7A5+XabgWlmjGgxF2xxXW21HcYwR9jWC42DHP5TUDAocnf
+rSsoEoI6igZGbaDEdReExrA/RtBk2Ie+YB6aEwOkrYdfLAQ1QBxGjcJtFWBY/8mv
++i4sCS0GXfAV4ZX6EQFPhLKQRoO0D/fWCSkOaA==
+=kO13
 -----END PGP SIGNATURE-----
