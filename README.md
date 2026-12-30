@@ -102,7 +102,7 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 - **App moderne:** **Flatpak** con **Flathub** già configurato (per applicazioni non presenti in Debian)
 - **Utilità:** GParted, Synaptic, Hardinfo, lshw, ncdu, rclone
 
-> **Nota:** per mantenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **LibreOffice**, **GIMP** e **Inkscape** non sono preinstallati. Si installano a richiesta con Synaptic o `sudo apt install`.
+> **Nota:** per mantenere l'ISO leggera e il sistema reattivo su 2 GB di RAM, **LibreOffice**, **GIMP**, **Inkscape** e **Telegram** non sono preinstallati. LibreOffice/GIMP/Inkscape si installano a richiesta con Synaptic o `sudo apt install`; **Telegram** (non presente nei repo stabili di Debian 13) si installa dal Flathub già configurato con `flatpak install -y flathub org.telegram.desktop`.
 
 ## Requisiti
 
