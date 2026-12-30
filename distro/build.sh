@@ -678,14 +678,32 @@ sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
 # AuraOS archive key and passes AURAOS_GPG_KEY (its UID). Local builds without a
 # key simply skip it and ship the SHA-256 only.
 if [ -n "${AURAOS_GPG_KEY:-}" ] && command -v gpg >/dev/null 2>&1; then
-    # --pinentry-mode loopback: without a controlling TTY (CI) gpg's default
-    # pinentry aborts the signature with "Inappropriate ioctl for device";
-    # loopback keeps the batch sign working where no pinentry can run.
-    if gpg --batch --yes --pinentry-mode loopback --armor --detach-sign \
+    # CI has no controlling TTY, so gpg's default pinentry aborts with
+    # "Inappropriate ioctl for device", and plain batch mode then dies with
+    # "Sorry, we are in batchmode - can't get input". Loopback mode lets gpg
+    # take the passphrase from the command line instead of launching pinentry;
+    # the AuraOS archive key is generated WITHOUT a passphrase, so we pass an
+    # empty one and the agent never needs to prompt. allow-loopback-pinentry
+    # must be enabled for the agent to accept that, hence the config below.
+    gpg_home="$(gpgconf --list-dirs homedir 2>/dev/null || true)"
+    [ -n "${gpg_home}" ] || gpg_home="${HOME:-/root}/.gnupg"
+    mkdir -p "${gpg_home}"
+    if ! grep -qs '^allow-loopback-pinentry' "${gpg_home}/gpg-agent.conf" 2>/dev/null; then
+        printf 'allow-loopback-pinentry\n' >> "${gpg_home}/gpg-agent.conf"
+        gpgconf --reload gpg-agent >/dev/null 2>&1 || true
+    fi
+    # Drop any stale/partial signature first: a 0-byte .asc from a previous,
+    # failed attempt would otherwise be picked up by the "verify" CI step and
+    # fail with the cryptic "verify signatures failed: Unknown system error".
+    rm -f "${ISO_OUTPUT}.asc"
+    if gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+            --armor --detach-sign \
             --local-user "${AURAOS_GPG_KEY}" \
-            -o "${ISO_OUTPUT}.asc" "${ISO_OUTPUT}"; then
+            -o "${ISO_OUTPUT}.asc" "${ISO_OUTPUT}" \
+            && [ -s "${ISO_OUTPUT}.asc" ]; then
         echo "Signature: ${ISO_OUTPUT}.asc"
     else
+        rm -f "${ISO_OUTPUT}.asc"
         echo "::warning::ISO signing failed; only the SHA-256 is available."
     fi
 else

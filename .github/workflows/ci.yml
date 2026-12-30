@@ -275,7 +275,10 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           ISO="distro/AuraOS-${VERSION}-amd64.iso"
           ASC="${ISO}.asc"
-          if [ ! -f "$ASC" ]; then
+          # -s, not -f: an empty .asc left by a failed signature would pass a
+          # plain existence test and then blow up the verification with
+          # "verify signatures failed: Unknown system error".
+          if [ ! -s "$ASC" ]; then
             echo "::warning::no ISO signature produced (AURAOS_GPG_PRIVATE_KEY missing?)."
             exit 0
           fi

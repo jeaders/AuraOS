@@ -67,14 +67,25 @@ apt-ftparchive \
 
 if [ -n "${AURAOS_GPG_KEY:-}" ]; then
     echo "==> signing Release as ${AURAOS_GPG_KEY}"
-    # --pinentry-mode loopback: in CI there is no controlling TTY, so gpg's
-    # default pinentry fails the signing with "Inappropriate ioctl for device".
-    # Loopback makes gpg read the passphrase (empty here) from its own stdin
-    # instead of launching a pinentry program, which is what a non-interactive
-    # batch sign needs.
-    gpg --batch --yes --pinentry-mode loopback --local-user "${AURAOS_GPG_KEY}" \
+    # CI has no controlling TTY, so gpg's default pinentry aborts with
+    # "Inappropriate ioctl for device" and plain batch mode dies with
+    # "Sorry, we are in batchmode - can't get input". Loopback mode feeds gpg
+    # the passphrase from its own command line instead of launching pinentry;
+    # the archive key has no passphrase, so we supply an empty one. The agent
+    # must have allow-loopback-pinentry enabled to accept it.
+    gpg_home="$(gpgconf --list-dirs homedir 2>/dev/null || true)"
+    [ -n "${gpg_home}" ] || gpg_home="${HOME}/.gnupg"
+    mkdir -p "${gpg_home}"
+    if ! grep -qs '^allow-loopback-pinentry' "${gpg_home}/gpg-agent.conf" 2>/dev/null; then
+        printf 'allow-loopback-pinentry\n' >> "${gpg_home}/gpg-agent.conf"
+        gpgconf --reload gpg-agent >/dev/null 2>&1 || true
+    fi
+    rm -f "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release.gpg"
+    gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+        --local-user "${AURAOS_GPG_KEY}" \
         --clearsign -o "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release"
-    gpg --batch --yes --pinentry-mode loopback --local-user "${AURAOS_GPG_KEY}" \
+    gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+        --local-user "${AURAOS_GPG_KEY}" \
         -abs -o "dists/${CODENAME}/Release.gpg" "dists/${CODENAME}/Release"
     echo "    signed: InRelease + Release.gpg"
 else
