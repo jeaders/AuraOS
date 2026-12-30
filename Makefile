@@ -105,6 +105,13 @@ validate:
 	@test -f distro/packaging/auraos-system/root/usr/lib/systemd/system/auraos-postinstall.service && echo "postinstall service OK"
 	@test -f distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto security upgrades OK"
 	@grep -q 'security' distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto upgrades security-only OK"
+	# --- AuraOS config overlay (ISO-only branding -> updatable via apt) ---
+	@sh -n distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "config overlay apply script OK"
+	@sh -n distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "grub theme snippet OK"
+	@sh -n distro/packaging/auraos-system/postinst && echo "auraos-system postinst OK"
+	@grep -q 'branding/overlay' distro/packaging/build-packages.sh && echo "config overlay staged OK"
+	@grep -q '40_auraos_theme' distro/packaging/build-packages.sh && echo "grub snippet packaged OK"
+	@grep -q 'SYSTEM_VERSION' distro/packaging/build-packages.sh && echo "per-component versioning OK"
 	@test -f distro/packaging/auraos-archive-keyring/root/etc/apt/sources.list.d/auraos.list && echo "apt source baked OK"
 	@sh -n distro/packaging/auraos-archive-keyring/postinst && echo "keyring postinst OK"
 	@grep -q 'DEBIAN/postinst' distro/packaging/build-packages.sh && echo "keyring postinst shipped OK"

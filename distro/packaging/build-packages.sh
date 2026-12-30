@@ -22,9 +22,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DISTRO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 VERSION="$(cat "${DISTRO_DIR}/VERSION")"
-# The keyring is versioned independently of the release: a signing-key rotation
-# must reach already-installed systems through "apt upgrade" even when the
-# release number has not changed. Bump this whenever the shipped key changes.
+# Per-component versions. The AuraOS components are versioned independently of
+# the ISO so a change can reach an already-installed system through
+# "apt upgrade" without rebuilding or reinstalling the ISO: the release number
+# stays put while the component whose content changed gets a new version. Bump
+# only the component you actually modified; leave the others alone.
+#
+# The keyring is the same idea (a signing-key rotation must arrive even when the
+# release number has not changed), so it keeps its own counter.
+BRANDING_VERSION="1.0"
+DESKTOP_VERSION="1.0"
+# 1.1: the auraos-system package now also carries the base-system configuration
+# overlay applied on upgrade (GRUB theme, LightDM login, identity, Plymouth).
+SYSTEM_VERSION="1.1"
+UPDATER_VERSION="1.0"
 KEYRING_VERSION="1.1"
 ARCH="amd64"
 MAINTAINER="AuraOS Project <auraos@github.com>"
@@ -107,7 +118,8 @@ echo "=== Building AuraOS packages (version ${VERSION}) ==="
 # ---------------------------------------------------------------------------
 new_pkg "auraos-branding" \
     "AuraOS branding: logo, wallpaper, lock screen and desktop themes" \
-    ""
+    "" \
+    "${BRANDING_VERSION}"
 install_file "${BRAND}/logo.png"      usr/share/auraos/branding/logo.png
 install_file "${BRAND}/wallpaper.png" usr/share/auraos/branding/wallpaper.png
 install_file "${BRAND}/lock.png"      usr/share/auraos/branding/lock.png
@@ -122,17 +134,43 @@ finish_pkg
 # ---------------------------------------------------------------------------
 new_pkg "auraos-desktop" \
     "AuraOS desktop session integration (branded screen lock, HiDPI)" \
-    "xss-lock, i3lock"
+    "xss-lock, i3lock" \
+    "${DESKTOP_VERSION}"
 install_root
 finish_pkg
 
 # ---------------------------------------------------------------------------
-# auraos-system : first-boot services and automatic security updates
+# auraos-system : first-boot services, automatic security updates, Flathub
+#                 *and* the base-system configuration overlay.
+#
+# The overlay half is what makes the ISO-only branding reachable through APT.
+# The files under branding/overlay mirror paths a Debian package already owns
+# (/usr/lib/os-release, /etc/lightdm/*, /etc/plymouth/*, /etc/xdg/*, ...): dpkg
+# forbids two packages owning the same path, so they cannot be shipped as
+# payload. They are shipped under the neutral AuraOS path /usr/share/auraos/config
+# instead and copied onto their real destinations by auraos-config-apply, which
+# the postinst runs. A GRUB theme (assets + font + a /etc/grub.d snippet) joins
+# them, so a change here lands on an installed system with "apt upgrade".
 # ---------------------------------------------------------------------------
 new_pkg "auraos-system" \
     "AuraOS system integration: first-boot services, security auto-updates and Flathub" \
-    "isenkram-cli, unattended-upgrades, flatpak"
+    "isenkram-cli, unattended-upgrades, flatpak" \
+    "${SYSTEM_VERSION}"
 install_root
+# Stage the base-system overlay and the GRUB theme assets. build.sh keeps
+# applying the overlay straight into the ISO rootfs; this package is the copy
+# that reaches *already-installed* systems.
+mkdir -p "${PKG}/usr/share/auraos/config/overlay" \
+         "${PKG}/usr/share/auraos/config/grub"
+cp -a "${DISTRO_DIR}/branding/overlay/." "${PKG}/usr/share/auraos/config/overlay/"
+install_file "${BRAND}/grub/theme.txt"      usr/share/auraos/config/grub/theme.txt
+install_file "${BRAND}/grub-background.png" usr/share/auraos/config/grub/background.png
+# The apply script and the GRUB snippet must run: the source tree's mode is not
+# guaranteed (build-packages.sh must not depend on the checkout's exec bit).
+chmod 0755 "${PKG}/usr/libexec/auraos-config-apply" \
+           "${PKG}/etc/grub.d/40_auraos_theme"
+# postinst is a dpkg control file (DEBIAN/postinst), not part of the payload.
+install -D -m 0755 "${PKG_SRC}/auraos-system/postinst" "${PKG}/DEBIAN/postinst"
 finish_pkg
 
 # ---------------------------------------------------------------------------
@@ -140,7 +178,8 @@ finish_pkg
 # ---------------------------------------------------------------------------
 new_pkg "auraos-updater" \
     "AuraOS graphical updater for system and AuraOS updates" \
-    "python3-pyqt6, pkexec, lxqt-policykit, apt"
+    "python3-pyqt6, pkexec, lxqt-policykit, apt" \
+    "${UPDATER_VERSION}"
 install_file "${BRAND}/logo.png" usr/share/icons/hicolor/256x256/apps/auraos-updater.png
 install_root
 # The GUI and the privileged helper must be executable: pkexec refuses to run a

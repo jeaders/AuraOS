@@ -1,0 +1,85 @@
+#!/bin/sh
+# AuraOS: apply the base-system configuration overlay on an installed system.
+#
+# The files under /usr/share/auraos/config/overlay mirror real system paths
+# (/etc/lightdm/lightdm-gtk-greeter.conf, /usr/lib/os-release, /etc/plymouth/...)
+# that a Debian package already owns. Two packages may not own the same path, so
+# these files cannot be shipped as dpkg payload; they are shipped under this
+# neutral AuraOS-namespaced directory and copied onto their destinations here.
+# That is what lets an already-installed system receive branding, GRUB, login and
+# identity changes through "apt upgrade" instead of a brand-new ISO.
+#
+# The live medium is left untouched: it already carries this configuration (baked
+# in at build time by distro/build.sh). This script therefore only acts on a
+# running installed system, and it must NEVER fail dpkg: every step is
+# best-effort and only logged.
+
+log=/var/log/auraos-config.log
+: > "${log}" 2>/dev/null || log=/dev/null
+
+# Skip the live medium.
+if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+    echo "live medium: nothing to do" >>"${log}" 2>&1
+    exit 0
+fi
+
+# Skip the ISO-build chroot: there is no running systemd there and copying onto
+# an (empty) device would be pointless. A real installed system always has it.
+if [ ! -d /run/systemd/system ]; then
+    echo "not a running system (chroot?): nothing to do" >>"${log}" 2>&1
+    exit 0
+fi
+
+SRC=/usr/share/auraos/config
+[ -d "${SRC}/overlay" ] || exit 0
+
+echo "=== $(date -Is 2>/dev/null) applying ${SRC} ===" >>"${log}" 2>&1
+
+# 1. Copy the overlay onto the real paths. Live-installer-only items (Calamares
+#    configuration and its launchers) are skipped: Calamares is removed from an
+#    installed system and its install icon must not reappear in the menu.
+( cd "${SRC}/overlay" && find . -type f ) 2>/dev/null | while IFS= read -r rel; do
+    case "${rel}" in
+        ./etc/calamares/*) continue ;;
+        ./usr/share/applications/calamares-install-debian.desktop) continue ;;
+        ./etc/xdg/autostart/calamares-desktop-icon.desktop) continue ;;
+    esac
+    dest="/${rel#./}"
+    mkdir -p "$(dirname "${dest}")" >>"${log}" 2>&1 || true
+    cp -f "${SRC}/overlay/${rel#./}" "${dest}" >>"${log}" 2>&1 || true
+done
+
+# 2. GRUB theme: install the assets, generate the large menu font and rebuild
+#    the boot menu so the theme is actually used. The /etc/grub.d/40_auraos_theme
+#    snippet (shipped alongside) emits the loadfont/theme lines at mkconfig time.
+if command -v update-grub >/dev/null 2>&1 || [ -d /boot/grub ]; then
+    mkdir -p /boot/grub/themes/auraos >>"${log}" 2>&1 || true
+    cp -f "${SRC}/grub/theme.txt"      /boot/grub/themes/auraos/theme.txt      >>"${log}" 2>&1 || true
+    cp -f "${SRC}/grub/background.png" /boot/grub/themes/auraos/background.png >>"${log}" 2>&1 || true
+    if command -v grub-mkfont >/dev/null 2>&1; then
+        for f in \
+            /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
+            /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf; do
+            [ -f "${f}" ] || continue
+            if grub-mkfont -s 32 -o /boot/grub/themes/auraos/auraos.pf2 \
+                    -n "AuraOS Menu" "${f}" >>"${log}" 2>&1; then
+                break
+            fi
+        done
+    fi
+    if command -v update-grub >/dev/null 2>&1; then
+        update-grub >>"${log}" 2>&1 || true
+    fi
+fi
+
+# 3. Rebuild the initramfs so a Plymouth theme change takes effect at boot.
+if command -v update-initramfs >/dev/null 2>&1; then
+    update-initramfs -u >>"${log}" 2>&1 || true
+fi
+
+# 4. LightDM reads its greeter configuration at session start, so nothing has to
+#    be restarted here: the new login look applies from the next login/reboot.
+#    (Restarting LightDM from a package script would kill the running session.)
+
+exit 0

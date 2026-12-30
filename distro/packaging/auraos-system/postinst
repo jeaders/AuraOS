@@ -1,0 +1,23 @@
+#!/bin/sh
+# AuraOS system integration - post-install script.
+#
+# Runs the configuration-overlay apply step whenever auraos-system is installed
+# or upgraded, so an already-installed system picks up branding, GRUB, login and
+# identity changes with "apt upgrade" (no new ISO). See
+# /usr/libexec/auraos-config-apply for what it does and for the safety guards
+# (live medium / build chroot are skipped).
+#
+# This runs inside dpkg: it must NEVER fail the configuration. The helper is
+# itself best-effort and this call is guarded anyway.
+
+# Only a real configure run should act; "abort-*", "triggered" and manual
+# invocations are ignored.
+if [ "$1" != "configure" ]; then
+    exit 0
+fi
+
+if [ -x /usr/libexec/auraos-config-apply ]; then
+    /usr/libexec/auraos-config-apply || true
+fi
+
+exit 0

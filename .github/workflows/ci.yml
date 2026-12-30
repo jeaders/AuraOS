@@ -77,6 +77,14 @@ jobs:
       - run: test -f site/index.html && echo "landing page OK"
       - run: grep -q 'security' distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto upgrades security-only OK"
 
+      # --- AuraOS config overlay (ISO-only branding -> updatable via apt) ---
+      - run: sh -n distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "config overlay apply script OK"
+      - run: sh -n distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "grub theme snippet OK"
+      - run: sh -n distro/packaging/auraos-system/postinst && echo "auraos-system postinst OK"
+      - run: grep -q 'branding/overlay' distro/packaging/build-packages.sh && echo "config overlay staged OK"
+      - run: grep -q '40_auraos_theme' distro/packaging/build-packages.sh && echo "grub snippet packaged OK"
+      - run: grep -q 'SYSTEM_VERSION' distro/packaging/build-packages.sh && echo "per-component versioning OK"
+
       # --- auraos-updater (GUI + privileged helper + polkit) ----------------
       - run: test -f distro/packaging/auraos-updater/root/usr/bin/auraos-updater && echo "updater GUI OK"
       - run: test -f distro/packaging/auraos-updater/root/usr/libexec/auraos-updater-helper && echo "updater helper OK"
