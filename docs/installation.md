@@ -185,16 +185,22 @@ Questo repository è già configurato nel sistema (file
 Così i componenti AuraOS si aggiornano **selettivamente**, senza reinstallare
 l'intera ISO.
 
-Anche gli elementi che prima esistevano **solo dentro l'ISO** — tema **GRUB**,
-schermata di **login** (LightDM), **identità** del sistema (`os-release`/`issue`),
-tema **Plymouth** e branding **Calamares** — ora arrivano con lo stesso
+Anche gli elementi che prima esistevano **solo dentro l'ISO** — schermata di
+**login** (LightDM), **identità** del sistema (`os-release`/`issue`), tema
+**Plymouth** e branding **Calamares** — ora arrivano con lo stesso
 `apt upgrade`: sono spediti dal pacchetto `auraos-system` sotto
 `/usr/share/auraos/config/` e applicati ai percorsi reali al momento
 dell'aggiornamento. I file che sovrascrivono percorsi già di proprietà di Debian
 non possono essere posseduti da un pacchetto (dpkg non lo permette), quindi
 vengono copiati dai percorsi reali da `/usr/libexec/auraos-config-apply`, lanciato
-dal `postinst`. Il tema GRUB viene poi rifinito in `/etc/grub.d/40_auraos_theme`
-e reso attivo con `update-grub`; il tema Plymouth con `update-initramfs -u`.
+dal `postinst`; il tema Plymouth diventa attivo con `update-initramfs -u`.
+
+> **Il menu di avvio GRUB del sistema installato resta in testo semplice.**
+> Un tema grafico (sfondo + font grande) rende instabile GRUB sui Mac con EFI
+> 1.10 privi di GOP — il menu va in crash al primo ridisegno e la macchina
+> ritorna al firmware (rEFInd) — quindi AuraOS **non lo applica mai** lì. Il menu
+> tematico esiste solo sull'ISO live, il cui core GRUB include il driver UGA
+> (`efi_uga`).
 
 ### Verifica del repository AuraOS
 

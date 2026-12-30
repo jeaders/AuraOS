@@ -33,8 +33,12 @@ VERSION="$(cat "${DISTRO_DIR}/VERSION")"
 BRANDING_VERSION="1.0"
 DESKTOP_VERSION="1.0"
 # 1.1: the auraos-system package now also carries the base-system configuration
-# overlay applied on upgrade (GRUB theme, LightDM login, identity, Plymouth).
-SYSTEM_VERSION="1.1"
+# overlay applied on upgrade (LightDM login, identity, Plymouth).
+# 1.2: it no longer restyles GRUB. A graphical boot-menu theme (background
+# pixmap + large font) crashes GRUB on Apple EFI 1.10 machines without GOP and
+# resets the Mac back to the firmware, so the package now removes any theme it
+# had installed and leaves the plain text menu.
+SYSTEM_VERSION="1.2"
 UPDATER_VERSION="1.0"
 KEYRING_VERSION="1.1"
 ARCH="amd64"
@@ -149,26 +153,22 @@ finish_pkg
 # forbids two packages owning the same path, so they cannot be shipped as
 # payload. They are shipped under the neutral AuraOS path /usr/share/auraos/config
 # instead and copied onto their real destinations by auraos-config-apply, which
-# the postinst runs. A GRUB theme (assets + font + a /etc/grub.d snippet) joins
-# them, so a change here lands on an installed system with "apt upgrade".
+# the postinst runs. A change here therefore lands on an installed system with
+# "apt upgrade". GRUB is intentionally left alone (see the version note above).
 # ---------------------------------------------------------------------------
 new_pkg "auraos-system" \
     "AuraOS system integration: first-boot services, security auto-updates and Flathub" \
     "isenkram-cli, unattended-upgrades, flatpak" \
     "${SYSTEM_VERSION}"
 install_root
-# Stage the base-system overlay and the GRUB theme assets. build.sh keeps
-# applying the overlay straight into the ISO rootfs; this package is the copy
-# that reaches *already-installed* systems.
-mkdir -p "${PKG}/usr/share/auraos/config/overlay" \
-         "${PKG}/usr/share/auraos/config/grub"
+# Stage the base-system overlay. build.sh keeps applying the overlay straight
+# into the ISO rootfs; this package is the copy that reaches *already-installed*
+# systems.
+mkdir -p "${PKG}/usr/share/auraos/config/overlay"
 cp -a "${DISTRO_DIR}/branding/overlay/." "${PKG}/usr/share/auraos/config/overlay/"
-install_file "${BRAND}/grub/theme.txt"      usr/share/auraos/config/grub/theme.txt
-install_file "${BRAND}/grub-background.png" usr/share/auraos/config/grub/background.png
-# The apply script and the GRUB snippet must run: the source tree's mode is not
-# guaranteed (build-packages.sh must not depend on the checkout's exec bit).
-chmod 0755 "${PKG}/usr/libexec/auraos-config-apply" \
-           "${PKG}/etc/grub.d/40_auraos_theme"
+# The apply script must run: the source tree's mode is not guaranteed
+# (build-packages.sh must not depend on the checkout's exec bit).
+chmod 0755 "${PKG}/usr/libexec/auraos-config-apply"
 # postinst is a dpkg control file (DEBIAN/postinst), not part of the payload.
 install -D -m 0755 "${PKG_SRC}/auraos-system/postinst" "${PKG}/DEBIAN/postinst"
 finish_pkg

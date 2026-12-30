@@ -79,10 +79,10 @@ jobs:
 
       # --- AuraOS config overlay (ISO-only branding -> updatable via apt) ---
       - run: sh -n distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "config overlay apply script OK"
-      - run: sh -n distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "grub theme snippet OK"
+      - run: test ! -e distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "no grub theme on installed system OK"
       - run: sh -n distro/packaging/auraos-system/postinst && echo "auraos-system postinst OK"
       - run: grep -q 'branding/overlay' distro/packaging/build-packages.sh && echo "config overlay staged OK"
-      - run: grep -q '40_auraos_theme' distro/packaging/build-packages.sh && echo "grub snippet packaged OK"
+      - run: grep -q 'themes/auraos' distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "grub theme cleanup OK"
       - run: grep -q 'SYSTEM_VERSION' distro/packaging/build-packages.sh && echo "per-component versioning OK"
 
       # --- auraos-updater (GUI + privileged helper + polkit) ----------------

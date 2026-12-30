@@ -49,25 +49,18 @@ echo "=== $(date -Is 2>/dev/null) applying ${SRC} ===" >>"${log}" 2>&1
     cp -f "${SRC}/overlay/${rel#./}" "${dest}" >>"${log}" 2>&1 || true
 done
 
-# 2. GRUB theme: install the assets, generate the large menu font and rebuild
-#    the boot menu so the theme is actually used. The /etc/grub.d/40_auraos_theme
-#    snippet (shipped alongside) emits the loadfont/theme lines at mkconfig time.
-if command -v update-grub >/dev/null 2>&1 || [ -d /boot/grub ]; then
-    mkdir -p /boot/grub/themes/auraos >>"${log}" 2>&1 || true
-    cp -f "${SRC}/grub/theme.txt"      /boot/grub/themes/auraos/theme.txt      >>"${log}" 2>&1 || true
-    cp -f "${SRC}/grub/background.png" /boot/grub/themes/auraos/background.png >>"${log}" 2>&1 || true
-    if command -v grub-mkfont >/dev/null 2>&1; then
-        for f in \
-            /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
-            /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
-            /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf; do
-            [ -f "${f}" ] || continue
-            if grub-mkfont -s 32 -o /boot/grub/themes/auraos/auraos.pf2 \
-                    -n "AuraOS Menu" "${f}" >>"${log}" 2>&1; then
-                break
-            fi
-        done
-    fi
+# 2. GRUB: AuraOS intentionally does NOT restyle the installed boot menu. A
+#    graphical theme (background pixmap + large font) is unstable on Apple EFI
+#    1.10 machines without GOP: GRUB crashes on the first redraw and the Mac
+#    resets back to the firmware, leaving the system unbootable. AuraOS 1.1 did
+#    install such a theme, so remove whatever is left and rebuild the menu so it
+#    returns to the plain text look. The live ISO keeps its own themed menu
+#    (distro/boot/grub/grub.cfg): that one is safe because its GRUB core embeds
+#    the UGA driver (efi_uga).
+if [ -e /boot/grub/themes/auraos ] || [ -e /etc/grub.d/40_auraos_theme ]; then
+    rm -rf /boot/grub/themes/auraos >>"${log}" 2>&1 || true
+    rm -f  /boot/grub/fonts/auraos.pf2 >>"${log}" 2>&1 || true
+    rm -f  /etc/grub.d/40_auraos_theme >>"${log}" 2>&1 || true
     if command -v update-grub >/dev/null 2>&1; then
         update-grub >>"${log}" 2>&1 || true
     fi

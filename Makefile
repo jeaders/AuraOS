@@ -107,10 +107,10 @@ validate:
 	@grep -q 'security' distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto upgrades security-only OK"
 	# --- AuraOS config overlay (ISO-only branding -> updatable via apt) ---
 	@sh -n distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "config overlay apply script OK"
-	@sh -n distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "grub theme snippet OK"
+	@test ! -e distro/packaging/auraos-system/root/etc/grub.d/40_auraos_theme && echo "no grub theme on installed system OK"
 	@sh -n distro/packaging/auraos-system/postinst && echo "auraos-system postinst OK"
 	@grep -q 'branding/overlay' distro/packaging/build-packages.sh && echo "config overlay staged OK"
-	@grep -q '40_auraos_theme' distro/packaging/build-packages.sh && echo "grub snippet packaged OK"
+	@grep -q 'themes/auraos' distro/packaging/auraos-system/root/usr/libexec/auraos-config-apply && echo "grub theme cleanup OK"
 	@grep -q 'SYSTEM_VERSION' distro/packaging/build-packages.sh && echo "per-component versioning OK"
 	@test -f distro/packaging/auraos-archive-keyring/root/etc/apt/sources.list.d/auraos.list && echo "apt source baked OK"
 	@sh -n distro/packaging/auraos-archive-keyring/postinst && echo "keyring postinst OK"
