@@ -186,8 +186,10 @@ jobs:
       - name: Build AuraOS ISO
         env:
           AURAOS_GPG_KEY: archive@auraos.local
-          # The archive key is passphrase-protected; build.sh feeds this through
-          # a file descriptor (loopback pinentry) so gpg signs without any TTY.
+          # The archive key has NO passphrase (an automated CI build key); an
+          # empty passphrase is still fed to gpg through a file descriptor
+          # (loopback pinentry) so it signs without any TTY. AURAOS_GPG_PASSPHRASE
+          # stays optional and is only needed if the key is ever passphrase-protected.
           AURAOS_GPG_PASSPHRASE: ${{ secrets.AURAOS_GPG_PASSPHRASE }}
         run: |
           chmod +x distro/build.sh
