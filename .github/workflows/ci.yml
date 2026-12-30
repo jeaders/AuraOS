@@ -72,6 +72,9 @@ jobs:
       - run: test -f distro/packaging/auraos-system/root/usr/lib/systemd/system/auraos-postinstall.service && echo "postinstall service (packaged) OK"
       - run: test -f distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto security upgrades OK"
       - run: test -f distro/packaging/auraos-archive-keyring/root/etc/apt/sources.list.d/auraos.list && echo "apt source baked OK"
+      - run: sh -n distro/packaging/auraos-archive-keyring/postinst && echo "keyring postinst syntax OK"
+      - run: grep -q 'DEBIAN/postinst' distro/packaging/build-packages.sh && echo "keyring postinst shipped OK"
+      - run: test -f site/index.html && echo "landing page OK"
       - run: grep -q 'security' distro/packaging/auraos-system/root/etc/apt/apt.conf.d/99auraos-auto-upgrades && echo "auto upgrades security-only OK"
 
       # --- auraos-updater (GUI + privileged helper + polkit) ----------------
@@ -375,19 +378,26 @@ jobs:
           bash tools/build-apt-repo.sh debs apt-repo
           echo "published=true" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure no Jekyll processing
+      # Publish the APT repository (under /apt) and the static landing page
+      # (site/index.html) in a single, atomic commit to gh-pages, so the two can
+      # never drift apart. keep_files preserves previously published packages.
+      - name: Assemble the gh-pages content (APT repository + landing page)
         if: steps.buildrepo.outputs.published == 'true'
-        run: touch apt-repo/.nojekyll
+        run: |
+          rm -rf gh-pages-content
+          mkdir -p gh-pages-content/apt
+          cp -a apt-repo/. gh-pages-content/apt/
+          touch gh-pages-content/.nojekyll
+          if [ -d site ]; then cp -a site/. gh-pages-content/; fi
 
-      - name: Deploy repository to gh-pages (/apt)
+      - name: Deploy to gh-pages (APT repository + landing page)
         if: steps.buildrepo.outputs.published == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./apt-repo
-          destination_dir: apt
+          publish_dir: ./gh-pages-content
           keep_files: true
-          commit_message: "apt: publish AuraOS packages (${{ github.sha }})"
+          commit_message: "pages: publish APT repository + site (${{ github.sha }})"
 
   # ---------------------------------------------------------------------------
   # Publishing is opt-in: it only runs for version tags (v*). Push a tag
@@ -429,7 +439,18 @@ jobs:
             ls -l "$asc"
             assets+=("$asc")
           fi
-          gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
-            --title "AuraOS ${GITHUB_REF_NAME}" \
-            --notes-file RELEASE_NOTES.md \
-            --verify-tag
+          # Idempotent on purpose: re-tagging a version (e.g. after fixing the
+          # build) must not fail with "release already exists". Create it the
+          # first time, refresh its assets/notes on every later run.
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists; refreshing its assets."
+            gh release upload "${GITHUB_REF_NAME}" "${assets[@]}" --clobber
+            gh release edit "${GITHUB_REF_NAME}" \
+              --title "AuraOS ${GITHUB_REF_NAME}" \
+              --notes-file RELEASE_NOTES.md
+          else
+            gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
+              --title "AuraOS ${GITHUB_REF_NAME}" \
+              --notes-file RELEASE_NOTES.md \
+              --verify-tag
+          fi

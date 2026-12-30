@@ -1,0 +1,25 @@
+#!/bin/sh
+# AuraOS archive keyring - post-install script.
+#
+# Refresh the APT index right after the AuraOS signing key and its source line
+# land on disk, so the repository is usable immediately instead of only after
+# the next manual "apt update".
+#
+# This script runs inside dpkg: it must NEVER fail the configuration. A missing
+# network, a temporary mirror hiccup or an unsigned-yet index are all fine - the
+# index is refreshed on the next "apt update" anyway.
+
+# dpkg invokes postinst as "postinst configure <old-version>"; only a real
+# configure run should touch the network. "abort-*", "triggered" and manual
+# invocations are ignored.
+if [ "$1" != "configure" ]; then
+    exit 0
+fi
+
+# apt-get lives in a normal installed system; skip silently otherwise (e.g. a
+# bootstrap chroot). "|| true" keeps a failed refresh from aborting dpkg.
+if command -v apt-get >/dev/null 2>&1; then
+    apt-get update -qq 2>/dev/null || true
+fi
+
+exit 0

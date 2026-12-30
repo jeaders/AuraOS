@@ -13,6 +13,8 @@
 
 Si avvia come **live USB** con un desktop completo già pronto all'uso e si installa sul disco in pochi minuti con l'installer grafico **Calamares**. Dopo l'installazione, i componenti AuraOS e le patch di sicurezza Debian arrivano tramite un **repository APT proprietario firmato GPG** e un'app grafica di aggiornamento: non serve mai riscrivere l'ISO per tenere il sistema aggiornato.
 
+> **Sito:** <https://jeaders.github.io/AuraOS/> &nbsp;·&nbsp; **Repository pacchetti:** <https://jeaders.github.io/AuraOS/apt>
+
 ## Indice
 
 - [Panoramica](#panoramica)
@@ -70,6 +72,7 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 ### Aggiornamenti e repository
 
 - **Repository APT AuraOS firmato GPG** — `https://jeaders.github.io/AuraOS/apt`
+- **Sito del progetto** (landing page statica) — `https://jeaders.github.io/AuraOS/`
 - I componenti **`auraos-*`** (branding, desktop, servizi di sistema, updater) si aggiornano con `apt upgrade`, senza reinstallare la ISO
 - **Patch di sicurezza automatiche** di Debian via `unattended-upgrades` (solo sicurezza, nessun riavvio automatico)
 - App grafica **"Aggiornamenti AuraOS"** (PyQt6) nel menu, con autenticazione `pkexec`

@@ -22,6 +22,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DISTRO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 VERSION="$(cat "${DISTRO_DIR}/VERSION")"
+# The keyring is versioned independently of the release: a signing-key rotation
+# must reach already-installed systems through "apt upgrade" even when the
+# release number has not changed. Bump this whenever the shipped key changes.
+KEYRING_VERSION="1.1"
 ARCH="amd64"
 MAINTAINER="AuraOS Project <auraos@github.com>"
 HOMEPAGE="https://github.com/jeaders/AuraOS"
@@ -37,20 +41,26 @@ if ! command -v dpkg-deb >/dev/null 2>&1; then
     exit 1
 fi
 
-rm -rf "${STAGE}"
+# Every run rebuilds all packages from scratch, so any .deb already sitting in
+# the output directory is stale - drop it. Otherwise an old version (e.g. a
+# previous keyring release) would linger and be picked up by the APT repository
+# build, publishing two versions of the same package.
+rm -rf "${STAGE}" "${OUT}"
 mkdir -p "${STAGE}" "${OUT}"
 
 PKG=""
+PKG_VERSION=""
 
-# Start a new package: new_pkg <name> <synopsis> <depends>
+# Start a new package: new_pkg <name> <synopsis> <depends> [version]
 new_pkg() {
-    local name="$1" desc="$2" depends="$3"
+    local name="$1" desc="$2" depends="$3" version="${4:-${VERSION}}"
     PKG="${STAGE}/${name}"
+    PKG_VERSION="${version}"
     rm -rf "${PKG}"
     mkdir -p "${PKG}/DEBIAN"
     {
         echo "Package: ${name}"
-        echo "Version: ${VERSION}"
+        echo "Version: ${version}"
         echo "Architecture: ${ARCH}"
         echo "Maintainer: ${MAINTAINER}"
         echo "Homepage: ${HOMEPAGE}"
@@ -84,7 +94,7 @@ finish_pkg() {
     find "${PKG}" -type d -exec chmod 0755 {} +
     find "${PKG}" -type f ! -perm -u+x -exec chmod 0644 {} +
     find "${PKG}" -type f -perm -u+x -exec chmod 0755 {} +
-    local deb="${OUT}/$(basename "${PKG}")_${VERSION}_${ARCH}.deb"
+    local deb="${OUT}/$(basename "${PKG}")_${PKG_VERSION}_${ARCH}.deb"
     dpkg-deb --root-owner-group --build "${PKG}" "${deb}" >/dev/null
     echo "  built $(basename "${deb}")"
     rm -rf "${PKG}"
@@ -149,10 +159,17 @@ PUBKEY="${PKG_SRC}/auraos-archive-keyring/auraos-archive-keyring.pub"
 if [ -f "${PUBKEY}" ]; then
     new_pkg "auraos-archive-keyring" \
         "GPG key and APT source for the AuraOS package repository" \
-        "gnupg"
+        "gnupg" \
+        "${KEYRING_VERSION}"
     mkdir -p "${PKG}/usr/share/keyrings"
     gpg --dearmor < "${PUBKEY}" > "${PKG}/usr/share/keyrings/auraos-archive-keyring.gpg"
     install_root
+    # Refresh apt's index as soon as the key and the source line are installed,
+    # so the AuraOS repository works without a manual "apt update". It is a
+    # dpkg control file (DEBIAN/postinst), not part of the payload tree.
+    if [ -f "${PKG_SRC}/auraos-archive-keyring/postinst" ]; then
+        install -D -m 0755 "${PKG_SRC}/auraos-archive-keyring/postinst" "${PKG}/DEBIAN/postinst"
+    fi
     finish_pkg
 else
     echo "  (auraos-archive-keyring skipped: no public key yet)"

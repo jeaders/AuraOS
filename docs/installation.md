@@ -40,6 +40,15 @@ gpg --verify AuraOS-1.0-amd64.iso.asc AuraOS-1.0-amd64.iso
 L'output deve contenere `Good signature from "AuraOS Archive Signing Key"`.
 La stessa chiave firma anche il repository APT di AuraOS (vedi più sotto).
 
+Il **fingerprint** atteso della chiave AuraOS è:
+
+```
+57A1 873D A3FC 3887 89D4 8467 71C6 100A 5185 1284
+```
+
+Se `gpg --verify` mostra un fingerprint diverso, **non** procedere: il file è
+stato manomesso o proviene da una fonte non attendibile.
+
 ### Dall'artifact della CI (build più recente)
 
 Se non c'è ancora una release, la ISO viene costruita automaticamente ad ogni
@@ -187,6 +196,25 @@ gpg --show-keys /usr/share/keyrings/auraos-archive-keyring.gpg
 
 # La firma del repository è verificata automaticamente da apt ad ogni
 # "apt update": un errore "NO_PUBKEY" o "not signed" è un campanello d'allarme.
+sudo apt update
+```
+
+### Aggiungere il repository a un Debian esistente
+
+Su un'installazione AuraOS il repository è **già** configurato: non serve fare
+nulla, basta `apt update && apt upgrade`. Sulla **stessa base** Debian 13 lo si
+può aggiungere a mano (es. per i pacchetti `auraos-*` su un trixie "puro"):
+
+```bash
+# 1) Chiave pubblica (controlla il fingerprint: 57A1 873D A3FC 3887 …)
+curl -fsSL https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/packaging/auraos-archive-keyring/auraos-archive-keyring.pub \
+  | sudo gpg --dearmor -o /usr/share/keyrings/auraos-archive-keyring.gpg
+
+# 2) Sorgente APT
+echo "deb [signed-by=/usr/share/keyrings/auraos-archive-keyring.gpg] https://jeaders.github.io/AuraOS/apt trixie main" \
+  | sudo tee /etc/apt/sources.list.d/auraos.list
+
+# 3) Aggiorna l'indice: da qui gli aggiornamenti arrivano via apt
 sudo apt update
 ```
 
