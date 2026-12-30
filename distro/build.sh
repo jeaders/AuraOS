@@ -652,7 +652,11 @@ run_logged "xorriso" /tmp/xorriso.log \
     --efi-boot boot/grub/efi.img -efi-boot-part --efi-boot-image \
     "${ISO_DIR}"
 
-sha256sum "${ISO_OUTPUT}" > "${ISO_OUTPUT}.sha256"
+# Record the checksum with a bare filename, not the build-time absolute path:
+# the checksum file must stay valid in the user's download folder, where the ISO
+# sits right next to it ("sha256sum -c AuraOS-*.iso.sha256"). Using the absolute
+# ${ISO_OUTPUT} here leaked the CI runner path into the released file.
+( cd "$(dirname "${ISO_OUTPUT}")" && sha256sum "$(basename "${ISO_OUTPUT}")" ) > "${ISO_OUTPUT}.sha256"
 
 # Detached GPG signature of the ISO (public-key authenticity, beyond the plain
 # checksum). Only produced when a signing key is available: CI imports the

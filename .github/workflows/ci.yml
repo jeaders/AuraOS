@@ -314,6 +314,19 @@ jobs:
           fi
           sudo gpg --batch --verify "$ASC" "$ISO"
 
+      - name: Verify checksum file is portable
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          SHA="distro/AuraOS-${VERSION}-amd64.iso.sha256"
+          # The filename column must be a bare name, not the absolute build path:
+          # otherwise "sha256sum -c AuraOS-*.iso.sha256" fails in the user's
+          # download folder (this leaked /home/runner/work/... into the release).
+          if awk '{print $2}' "$SHA" | grep -q /; then
+            echo "::error::$SHA records an absolute path; users cannot run sha256sum -c"
+            exit 1
+          fi
+          ( cd distro && sha256sum -c "AuraOS-${VERSION}-amd64.iso.sha256" )
+
       # Always publish the artifacts, even if the structural verification above
       # (which is a heuristic) fails: a working ISO must never be withheld
       # because of an over-strict check. If the build itself failed there is
