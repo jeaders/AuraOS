@@ -13,9 +13,17 @@ La prima volta è necessario preparare la **chiave di firma** e il **repository 
   Lo script crea la chiave in `~/.auraos-gnupg`, esporta la **chiave pubblica**
   in `distro/packaging/auraos-archive-keyring/auraos-archive-keyring.pub`
   (va committata) e la **chiave privata** in `/tmp/auraos-gpg-private.key`.
-- [ ] Aggiungere i due secret di repository (Settings → Secrets and variables → Actions):
+- [ ] Aggiungere i tre secret di repository (Settings → Secrets and variables → Actions):
   - `AURAOS_GPG_PRIVATE_KEY` = contenuto completo del file della chiave privata
   - `AURAOS_GPG_KEY` = `archive@auraos.local`
+  - `AURAOS_GPG_PASSPHRASE` = la passphrase della chiave di firma
+
+  > La chiave è protetta da passphrase e la CI non ha un terminale: `build.sh` e
+  > `build-apt-repo.sh` la forniscono a `gpg` via file-descriptor con
+  > `--pinentry-mode loopback`, così la firma di ISO e repository avviene senza
+  > pinentry. Se questo secret manca o è sbagliato, la firma fallisce
+  > (`No passphrase given`) e la release resta senza `.asc`/`InRelease`.
+  > Se la chiave non avesse passphrase, basterebbero i due secret precedenti.
 - [ ] Committare la chiave pubblica e cancellare quella privata:
   ```bash
   git add distro/packaging/auraos-archive-keyring/auraos-archive-keyring.pub

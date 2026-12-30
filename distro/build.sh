@@ -469,10 +469,16 @@ fi
 cleanup_mounts
 trap - EXIT
 
-# Build squashfs
+# Build squashfs.
+# -Xbcj x86 applies the x86 BCJ branch-conversion filter before xz, which makes
+# the compressed image noticeably smaller on executable-heavy trees like a full
+# desktop rootfs (a few percent, i.e. the margin that keeps the ISO under
+# GitHub's 2 GiB release-asset limit); -b 1M uses a larger block for a slightly
+# better ratio. Neither changes the unpacked content in any way.
 echo "[5/6] Building squashfs..."
 run_logged "mksquashfs" /tmp/mksquashfs.log \
-    mksquashfs "${BUILD_DIR}/rootfs" "${BUILD_DIR}/filesystem.squashfs" -comp xz -noappend
+    mksquashfs "${BUILD_DIR}/rootfs" "${BUILD_DIR}/filesystem.squashfs" \
+    -comp xz -Xbcj x86 -b 1M -noappend
 
 # Step 6: Create hybrid BIOS+UEFI ISO.
 #
@@ -681,10 +687,13 @@ if [ -n "${AURAOS_GPG_KEY:-}" ] && command -v gpg >/dev/null 2>&1; then
     # CI has no controlling TTY, so gpg's default pinentry aborts with
     # "Inappropriate ioctl for device", and plain batch mode then dies with
     # "Sorry, we are in batchmode - can't get input". Loopback mode lets gpg
-    # take the passphrase from the command line instead of launching pinentry;
-    # the AuraOS archive key is generated WITHOUT a passphrase, so we pass an
-    # empty one and the agent never needs to prompt. allow-loopback-pinentry
-    # must be enabled for the agent to accept that, hence the config below.
+    # take the passphrase from a file descriptor instead of launching pinentry;
+    # allow-loopback-pinentry must be enabled for the agent to accept it.
+    #
+    # The passphrase is fed through fd 3 rather than --passphrase: gpg treats an
+    # empty --passphrase argument as "No passphrase given", which is exactly the
+    # failure CI hit. A here-string always ends in a newline, so the empty case
+    # still yields one empty passphrase line rather than an EOF.
     gpg_home="$(gpgconf --list-dirs homedir 2>/dev/null || true)"
     [ -n "${gpg_home}" ] || gpg_home="${HOME:-/root}/.gnupg"
     mkdir -p "${gpg_home}"
@@ -696,10 +705,11 @@ if [ -n "${AURAOS_GPG_KEY:-}" ] && command -v gpg >/dev/null 2>&1; then
     # failed attempt would otherwise be picked up by the "verify" CI step and
     # fail with the cryptic "verify signatures failed: Unknown system error".
     rm -f "${ISO_OUTPUT}.asc"
-    if gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+    if gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
             --armor --detach-sign \
             --local-user "${AURAOS_GPG_KEY}" \
             -o "${ISO_OUTPUT}.asc" "${ISO_OUTPUT}" \
+            3<<<"${AURAOS_GPG_PASSPHRASE:-}" \
             && [ -s "${ISO_OUTPUT}.asc" ]; then
         echo "Signature: ${ISO_OUTPUT}.asc"
     else

@@ -105,10 +105,12 @@ qpdfview
 imagemagick
 
 # --- Video / Audio ---
+# ffmpeg and mpv cover video/audio playback. VLC and Audacity are the heavier
+# extras (VLC pulls a large plugin stack, Audacity a full audio-editing UI) and
+# are left in the optional block at the end, so the ISO stays under GitHub's
+# 2 GiB release-asset limit and the live system stays light on 2 GB machines.
 ffmpeg
-vlc
 mpv
-audacity
 
 # --- Development ---
 git
@@ -236,3 +238,5 @@ thermald
 #libreoffice-impress
 #gimp
 #inkscape
+#vlc
+#audacity

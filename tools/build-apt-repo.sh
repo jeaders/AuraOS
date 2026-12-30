@@ -70,9 +70,13 @@ if [ -n "${AURAOS_GPG_KEY:-}" ]; then
     # CI has no controlling TTY, so gpg's default pinentry aborts with
     # "Inappropriate ioctl for device" and plain batch mode dies with
     # "Sorry, we are in batchmode - can't get input". Loopback mode feeds gpg
-    # the passphrase from its own command line instead of launching pinentry;
-    # the archive key has no passphrase, so we supply an empty one. The agent
-    # must have allow-loopback-pinentry enabled to accept it.
+    # the passphrase from a file descriptor instead of launching pinentry; the
+    # agent must have allow-loopback-pinentry enabled to accept it.
+    #
+    # The passphrase comes through fd 3, not --passphrase: gpg treats an empty
+    # --passphrase argument as "No passphrase given" (the exact CI failure), and
+    # a here-string always ends in a newline so the empty case still supplies one
+    # (empty) passphrase line. Set AURAOS_GPG_PASSPHRASE when the key has one.
     gpg_home="$(gpgconf --list-dirs homedir 2>/dev/null || true)"
     [ -n "${gpg_home}" ] || gpg_home="${HOME}/.gnupg"
     mkdir -p "${gpg_home}"
@@ -81,12 +85,14 @@ if [ -n "${AURAOS_GPG_KEY:-}" ]; then
         gpgconf --reload gpg-agent >/dev/null 2>&1 || true
     fi
     rm -f "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release.gpg"
-    gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+    gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
         --local-user "${AURAOS_GPG_KEY}" \
-        --clearsign -o "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release"
-    gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+        --clearsign -o "dists/${CODENAME}/InRelease" "dists/${CODENAME}/Release" \
+        3<<<"${AURAOS_GPG_PASSPHRASE:-}"
+    gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
         --local-user "${AURAOS_GPG_KEY}" \
-        -abs -o "dists/${CODENAME}/Release.gpg" "dists/${CODENAME}/Release"
+        -abs -o "dists/${CODENAME}/Release.gpg" "dists/${CODENAME}/Release" \
+        3<<<"${AURAOS_GPG_PASSPHRASE:-}"
     echo "    signed: InRelease + Release.gpg"
 else
     echo "::warning::AURAOS_GPG_KEY not set - the repository is UNSIGNED and apt will reject it."

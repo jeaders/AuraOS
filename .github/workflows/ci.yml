@@ -186,12 +186,18 @@ jobs:
       - name: Build AuraOS ISO
         env:
           AURAOS_GPG_KEY: archive@auraos.local
+          # The archive key is passphrase-protected; build.sh feeds this through
+          # a file descriptor (loopback pinentry) so gpg signs without any TTY.
+          AURAOS_GPG_PASSPHRASE: ${{ secrets.AURAOS_GPG_PASSPHRASE }}
         run: |
           chmod +x distro/build.sh
-          # Pass AURAOS_GPG_KEY through sudo so build.sh signs the ISO. When the
-          # key was not imported above, build.sh logs a warning and ships the
-          # SHA-256 only - it never fails the build over a missing signature.
-          sudo AURAOS_GPG_KEY="${AURAOS_GPG_KEY}" ./distro/build.sh
+          # Pass the key id and passphrase through sudo so build.sh can sign the
+          # ISO. When the key was not imported above, build.sh logs a warning and
+          # ships the SHA-256 only - it never fails the build over a missing
+          # signature.
+          sudo AURAOS_GPG_KEY="${AURAOS_GPG_KEY}" \
+               AURAOS_GPG_PASSPHRASE="${AURAOS_GPG_PASSPHRASE}" \
+               ./distro/build.sh
 
       - name: Verify ISO structure (live payload + UEFI FAT ESP)
         run: |
@@ -355,6 +361,9 @@ jobs:
         id: buildrepo
         env:
           AURAOS_GPG_KEY: archive@auraos.local
+          # Fed to gpg through a file descriptor (loopback pinentry); see
+          # tools/build-apt-repo.sh. Without it the Release signature fails.
+          AURAOS_GPG_PASSPHRASE: ${{ secrets.AURAOS_GPG_PASSPHRASE }}
         run: |
           if ! gpg --batch --list-secret-keys "$AURAOS_GPG_KEY" >/dev/null 2>&1; then
             echo "::warning::signing key not available; not publishing an unsigned repository."
