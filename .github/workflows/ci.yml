@@ -420,7 +420,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Publishing is opt-in: it only runs for version tags (v*). Push a tag
-  # (e.g. "make release TAG=v1.0") and CI rebuilds the ISO, verifies it, then
+  # (e.g. "make release TAG=v1.1") and CI rebuilds the ISO, verifies it, then
   # attaches the ISO + SHA256 (+ signature, when available) to a GitHub Release.
   # ---------------------------------------------------------------------------
   release:

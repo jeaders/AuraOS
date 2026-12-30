@@ -67,7 +67,7 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 - **Logo, sfondo e temi** AuraOS (gradiente blu → viola `#246DFD` → `#8031FC`) su desktop, login e installer
 - **GRUB, LightDM, Calamares e Plymouth** personalizzati con il brand AuraOS
 - Tema **LXQt**, schema colori di **QTerminal** e decorazioni finestre (**xfwm4**) dedicati
-- **`/etc/os-release`** identifica il sistema come *AuraOS 1.0*
+- **`/etc/os-release`** identifica il sistema come *AuraOS 1.1*
 
 ### Aggiornamenti e repository
 
@@ -121,20 +121,20 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 
 Scarica dalla pagina [**Releases**](https://github.com/jeaders/AuraOS/releases):
 
-- `AuraOS-1.0-amd64.iso` — immagine avviabile (BIOS + UEFI)
-- `AuraOS-1.0-amd64.iso.sha256` — checksum
-- `AuraOS-1.0-amd64.iso.asc` — firma GPG
+- `AuraOS-1.1-amd64.iso` — immagine avviabile (BIOS + UEFI)
+- `AuraOS-1.1-amd64.iso.sha256` — checksum
+- `AuraOS-1.1-amd64.iso.asc` — firma GPG
 
 Verifica sempre l'integrità prima di scrivere la USB:
 
 ```bash
-sha256sum -c AuraOS-1.0-amd64.iso.sha256   # integrità del download
-gpg --verify AuraOS-1.0-amd64.iso.asc       # autenticità (chiave AuraOS)
+sha256sum -c AuraOS-1.1-amd64.iso.sha256   # integrità del download
+gpg --verify AuraOS-1.1-amd64.iso.asc       # autenticità (chiave AuraOS)
 ```
 
 ### Build più recente (CI)
 
-GitHub → **Actions** → workflow **AuraOS Real Distro CI** → ultima run verde di `build-iso` → scarica l'artifact **`AuraOS-1.0-amd64`**.
+GitHub → **Actions** → workflow **AuraOS Real Distro CI** → ultima run verde di `build-iso` → scarica l'artifact **`AuraOS-1.1-amd64`**.
 (Gli artifact scadono dopo 30 giorni: per il download pubblico usa le **Releases**.)
 
 ## Creare la USB di avvio
@@ -143,13 +143,13 @@ GitHub → **Actions** → workflow **AuraOS Real Distro CI** → ultima run ver
 # macOS: individua il disco con `diskutil list`   (es. /dev/disk2)
 # Linux: individua il disco con `lsblk`           (es. /dev/sdb)
 
-sudo tools/write-usb.sh AuraOS-1.0-amd64.iso /dev/sdX
+sudo tools/write-usb.sh AuraOS-1.1-amd64.iso /dev/sdX
 ```
 
 Oppure con `dd`:
 
 ```bash
-sudo dd if=AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=AuraOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
 
 ## Installazione
@@ -166,7 +166,7 @@ Guida completa — partizionamento, dual boot con macOS, EFI e troubleshooting �
 ### Test in VM
 
 ```bash
-qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G -enable-kvm
+qemu-system-x86_64 -cdrom distro/AuraOS-1.1-amd64.iso -m 2G -enable-kvm
 ```
 
 ## Aggiornamenti
@@ -197,7 +197,7 @@ sudo apt-get install -y \
 make build              # equivale a:  cd distro && sudo ./build.sh
 ```
 
-Output: `distro/AuraOS-1.0-amd64.iso` (con `.sha256` e `.asc`). La build viene eseguita automaticamente via **GitHub Actions** ad ogni push su `main` e su ogni tag `v*`.
+Output: `distro/AuraOS-1.1-amd64.iso` (con `.sha256` e `.asc`). La build viene eseguita automaticamente via **GitHub Actions** ad ogni push su `main` e su ogni tag `v*`.
 
 ### Altri target utili
 
@@ -206,7 +206,7 @@ make help                    # elenco completo dei target
 make packages                # costruisce solo i pacchetti .deb auraos-*
 make validate                # verifica file di build, script e pacchetti
 make test                    # avvia la ISO in QEMU
-make release TAG=v1.0        # tag + push; la CI pubblica ISO e Release
+make release TAG=v1.1        # tag + push; la CI pubblica ISO e Release
 ```
 
 ## Struttura del progetto

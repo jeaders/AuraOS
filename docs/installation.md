@@ -8,16 +8,16 @@ Questa guida spiega come installare AuraOS sul tuo computer.
 
 1. Vai su [Releases](https://github.com/jeaders/AuraOS/releases)
 2. Scarica questi file:
-   - `AuraOS-1.0-amd64.iso` — l'immagine
-   - `AuraOS-1.0-amd64.iso.sha256` — il checksum SHA-256
-   - `AuraOS-1.0-amd64.iso.asc` — la firma GPG (se presente)
+   - `AuraOS-1.1-amd64.iso` — l'immagine
+   - `AuraOS-1.1-amd64.iso.sha256` — il checksum SHA-256
+   - `AuraOS-1.1-amd64.iso.asc` — la firma GPG (se presente)
 3. Verifica il checksum **e**, se il file `.asc` è disponibile, anche la firma.
 
 #### Verifica del checksum SHA-256
 
 ```bash
-shasum -a 256 -c AuraOS-1.0-amd64.iso.sha256   # macOS
-sha256sum   -c AuraOS-1.0-amd64.iso.sha256     # Linux
+shasum -a 256 -c AuraOS-1.1-amd64.iso.sha256   # macOS
+sha256sum   -c AuraOS-1.1-amd64.iso.sha256     # Linux
 ```
 
 Deve comparire `OK`. In caso contrario la ISO è corrotta o manomessa: **non
@@ -34,7 +34,7 @@ curl -fsSLO https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/packagi
 gpg --import auraos-archive-keyring.pub
 
 # 2. Verifica la firma della ISO
-gpg --verify AuraOS-1.0-amd64.iso.asc AuraOS-1.0-amd64.iso
+gpg --verify AuraOS-1.1-amd64.iso.asc AuraOS-1.1-amd64.iso
 ```
 
 L'output deve contenere `Good signature from "AuraOS Archive Signing Key"`.
@@ -55,8 +55,8 @@ Se non c'è ancora una release, la ISO viene costruita automaticamente ad ogni
 push. Per scaricarla:
 
 1. Vai su **Actions** → workflow **"AuraOS Real Distro CI"** → l'ultima run verde di `build-iso`
-2. In fondo alla pagina, sezione **Artifacts**, scarica `AuraOS-1.0-amd64`
-3. Scompatta lo zip: contiene `AuraOS-1.0-amd64.iso`, il `.sha256` e (se firmata) il `.asc`
+2. In fondo alla pagina, sezione **Artifacts**, scarica `AuraOS-1.1-amd64`
+3. Scompatta lo zip: contiene `AuraOS-1.1-amd64.iso`, il `.sha256` e (se firmata) il `.asc`
 
 > Gli artifact della CI scadono dopo 30 giorni. Per un download stabile usa
 > sempre la pagina **Releases**.
@@ -64,12 +64,12 @@ push. Per scaricarla:
 ## Preparazione USB
 
 > Usa lo script incluso per evitare errori sul disco giusto:
-> `tools/write-usb.sh AuraOS-1.0-amd64.iso <dispositivo>`
+> `tools/write-usb.sh AuraOS-1.1-amd64.iso <dispositivo>`
 
 ### macOS (più semplice: balenaEtcher)
 
 1. Scarica [balenaEtcher](https://etcher.balena.io/) per macOS
-2. Apri Etcher → **Flash from file** → seleziona `AuraOS-1.0-amd64.iso`
+2. Apri Etcher → **Flash from file** → seleziona `AuraOS-1.1-amd64.iso`
 3. Seleziona la chiavetta USB come destinazione → **Flash!**
 
 In pochi minuti la USB è pronta (Etcher smonta e verifica da solo).
@@ -82,13 +82,13 @@ diskutil list         # macOS  -> es. /dev/disk2
 lsblk                 # Linux  -> es. /dev/sdb
 
 # Scrivi l'ISO con lo script incluso (sostituisci il device con il TUO)
-sudo tools/write-usb.sh AuraOS-1.0-amd64.iso /dev/disk2
+sudo tools/write-usb.sh AuraOS-1.1-amd64.iso /dev/disk2
 ```
 
 In alternativa, a mano:
 
 ```bash
-sudo dd if=AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=AuraOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
 
 ### Windows

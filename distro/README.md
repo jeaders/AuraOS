@@ -96,8 +96,8 @@ Stile: gradiente **blu → viola** (#2563EB → #7C3AED) con marchio "A" arroton
 ## Download e verifica
 
 ```bash
-wget https://github.com/jeaders/AuraOS/releases/download/v1.0/AuraOS-1.0-amd64.iso
-sha256sum -c AuraOS-1.0-amd64.iso.sha256
+wget https://github.com/jeaders/AuraOS/releases/download/v1.1/AuraOS-1.1-amd64.iso
+sha256sum -c AuraOS-1.1-amd64.iso.sha256
 ```
 
 ## Installazione
@@ -106,7 +106,7 @@ sha256sum -c AuraOS-1.0-amd64.iso.sha256
 
 1. Crea la USB avviabile:
    ```bash
-   sudo dd if=AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
+   sudo dd if=AuraOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress && sync
    ```
 2. Avvia dal supporto:
    - **Mac**: tieni premuto `Option` (⌥) all'avvio e seleziona la USB
@@ -151,17 +151,17 @@ cd distro
 sudo ./build.sh
 ```
 
-Output: `AuraOS-1.0-amd64.iso`
+Output: `AuraOS-1.1-amd64.iso`
 
 ### Test
 
 ```bash
-qemu-system-x86_64 -cdrom AuraOS-1.0-amd64.iso -m 2G -enable-kvm
+qemu-system-x86_64 -cdrom AuraOS-1.1-amd64.iso -m 2G -enable-kvm
 ```
 
 Su macOS (senza KVM):
 ```bash
-qemu-system-x86_64 -cdrom AuraOS-1.0-amd64.iso -m 2G
+qemu-system-x86_64 -cdrom AuraOS-1.1-amd64.iso -m 2G
 ```
 
 ## Configurazione post-installazione

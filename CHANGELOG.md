@@ -5,6 +5,25 @@ All notable changes to AuraOS will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1] - "Steady Boot"
+
+### Changed
+- The GRUB boot menu is now **plain text everywhere** (live ISO and installed
+  system): the graphical theme (background pixmap + large font) is no longer
+  shipped. On Apple EFI 1.10 machines without GOP (MacBook late 2008) the themed
+  menu made GRUB reset back to the firmware.
+- The system identifies itself as *AuraOS 1.1* (`/etc/os-release`).
+
+### Removed
+- `distro/branding/grub/theme.txt` and `distro/branding/grub-background.png`, the
+  generated GRUB font, and the `font`/`gfxterm`/`png` modules from the EFI core
+  image.
+
+### Fixed
+- **MacBook late 2008 boot loop**: `apt upgrade` installing `auraos-system` with
+  the graphical GRUB theme broke the boot. `auraos-system 1.2` no longer ships
+  the theme and removes any leftover on upgrade.
+
 ## [1.0.0] - "First Light"
 
 ### Added

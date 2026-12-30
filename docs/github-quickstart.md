@@ -41,7 +41,7 @@ git add .
 ### 5. Commit
 
 ```bash
-git commit -m "Initial release: AuraOS 1.0.0 - First Light"
+git commit -m "Initial release: AuraOS 1.1 - Steady Boot"
 ```
 
 ### 6. Push
@@ -81,11 +81,11 @@ Quando sei pronto per rilasciare AuraOS:
 
 1. Vai su GitHub > Releases
 2. Clicca "Draft a new release"
-3. Seleziona il tag `v1.0.0`
-4. Titolo: `AuraOS 1.0.0 - First Light`
+3. Seleziona il tag `v1.1`
+4. Titolo: `AuraOS 1.1 - Steady Boot`
 5. Carica gli artifact:
-   - `AuraOS-1.0-amd64.iso`
-   - `AuraOS-1.0-amd64.iso.sha256`
+   - `AuraOS-1.1-amd64.iso`
+   - `AuraOS-1.1-amd64.iso.sha256`
 6. Pubblica la release
 
 ## Topics

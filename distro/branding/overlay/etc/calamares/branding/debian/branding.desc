@@ -13,10 +13,10 @@ windowPlacement: center
 strings:
     productName:         AuraOS
     shortProductName:    AuraOS
-    version:             1.0
-    shortVersion:        1.0
-    versionedName:       AuraOS 1.0
-    shortVersionedName:  AuraOS 1.0
+    version:             1.1
+    shortVersion:        1.1
+    versionedName:       AuraOS 1.1
+    shortVersionedName:  AuraOS 1.1
     bootloaderEntryName: AuraOS
     productUrl:          https://github.com/jeaders/AuraOS
     supportUrl:          https://github.com/jeaders/AuraOS/issues

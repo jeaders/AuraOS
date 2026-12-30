@@ -20,7 +20,7 @@ help:
 	@echo "  test-boot-installed-uefi - Boot the installed disk in UEFI mode"
 	@echo "  validate          - Validate the distro build files"
 	@echo "  validate-all      - Run all validations"
-	@echo "  release           - Tag a release (TAG=v1.0) and push it; CI then publishes the ISO"
+	@echo "  release           - Tag a release (TAG=v1.1) and push it; CI then publishes the ISO"
 	@echo "  clean             - Remove build artifacts"
 	@echo ""
 	@echo "Examples:"
@@ -153,7 +153,7 @@ validate:
 validate-all: validate
 
 release:
-	@test -n "$(TAG)" || { echo "Usage: make release TAG=v1.0"; exit 1; }
+	@test -n "$(TAG)" || { echo "Usage: make release TAG=v1.1"; exit 1; }
 	git tag -a "$(TAG)" -m "AuraOS $(TAG)"
 	git push origin "$(TAG)"
 	@echo "Tag $(TAG) pushed. CI will build the ISO and publish the GitHub Release."

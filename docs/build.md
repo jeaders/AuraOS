@@ -68,17 +68,17 @@ Lo script, in sequenza:
 
 ### Output
 
-- `distro/AuraOS-1.0-amd64.iso` — immagine ISO avviabile
-- `distro/AuraOS-1.0-amd64.iso.sha256` — checksum SHA256
+- `distro/AuraOS-1.1-amd64.iso` — immagine ISO avviabile
+- `distro/AuraOS-1.1-amd64.iso.sha256` — checksum SHA256
 
 ## Test con QEMU
 
 ```bash
 # Con KVM (Linux)
-qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G -enable-kvm
+qemu-system-x86_64 -cdrom distro/AuraOS-1.1-amd64.iso -m 2G -enable-kvm
 
 # Senza KVM (macOS)
-qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G
+qemu-system-x86_64 -cdrom distro/AuraOS-1.1-amd64.iso -m 2G
 ```
 
 ## Scrittura su USB
@@ -88,7 +88,7 @@ qemu-system-x86_64 -cdrom distro/AuraOS-1.0-amd64.iso -m 2G
 lsblk
 
 # Scrivi l'ISO
-sudo dd if=distro/AuraOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=distro/AuraOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
 
 ## Build CI

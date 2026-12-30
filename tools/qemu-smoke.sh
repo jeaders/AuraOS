@@ -28,7 +28,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-ISO="${REPO_DIR}/distro/AuraOS-1.0-amd64.iso"
+ISO="${REPO_DIR}/distro/AuraOS-$(cat "${REPO_DIR}/distro/VERSION")-amd64.iso"
 DISK="${REPO_DIR}/distro/auraos-test.qcow2"
 VARS_COPY="${REPO_DIR}/distro/auraos-test-OVMF_VARS.fd"
 RAM="2G"
