@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Wed, 30 Dec 2026 23:40:10 +0000
+Date: Thu, 31 Dec 2026 01:02:19 +0000
 Description: AuraOS package repository
 Label: AuraOS
 Origin: AuraOS
 Suite: trixie
 MD5Sum:
- 8163a85916a44fd87bb922a068250b78              175 Release
- 12210cf4f1e3fa7e54eb71543362aadb             2661 main/binary-amd64/Packages
- d51bbc3f730ec4bde0db908441f254d5             1074 main/binary-amd64/Packages.gz
+ 1a56d4aebf3e0810e67302860bcaf273              175 Release
+ 4d22fddc3b82b3216104de2c9361a9fc             2685 main/binary-amd64/Packages
+ 20daf9d47882be0548b8336a2327c6b8             1080 main/binary-amd64/Packages.gz
 SHA1:
- 196a264733719b631680bab8da0522c391301ce1              175 Release
- 7b46cd2c37668c72b4844b14c573ff642e99f881             2661 main/binary-amd64/Packages
- 7948ebc69464da8c9a9c9394bf2afa4cc77c7d5f             1074 main/binary-amd64/Packages.gz
+ bb9b7d14655bc70ad4f03c03c94fdcd3ee8e41e4              175 Release
+ afbfddf27b6266f6942f2dc831215c81667048a6             2685 main/binary-amd64/Packages
+ 1ffeda59eca15f55ccf8f29c74d681280712c534             1080 main/binary-amd64/Packages.gz
 SHA256:
- 8760444b81579507b03b139b79611718cc93a6e2acb181731ec28cbf8ccf4d92              175 Release
- b96457954d47112faa44e00393487447fafb67779aea2c372c608eaad3587d65             2661 main/binary-amd64/Packages
- db9ad94191c236232ad3d7bff2af12b78ac451c725ff508a2c215218b3145368             1074 main/binary-amd64/Packages.gz
+ 546c465cd23f1bff56016e12734470be9e2f19830cdb1f2d59050e3972608361              175 Release
+ e4c4d4efcbe3d0c79dcabf68bcc803c2d31da14a726ebf0d78827261b2447b21             2685 main/binary-amd64/Packages
+ ac1a23fd93d7c7275aa8395c2e1681f5903a93ffabcef172ef0a5719a59f72af             1080 main/binary-amd64/Packages.gz
 SHA512:
- c6112dd1ece24700af738c296fecb75d6d517e018d693d8e2c8bc0c2890a999efad741e9755a5e816edf59f6f21d102c49479be9389379870ddb2fbfc5c8012c              175 Release
- 93dbf2ffe02f3579b87db2208c5e9dd1ddb3a7c055121143064cb557d06bbc86b34b36b928c224d50088c9ff6d1b6462a8ad902cfb0d826667c57ef3edaf9b8a             2661 main/binary-amd64/Packages
- a65d4071f0e0c96065de91ee481172df093bb0a67dc2b945e7052127a5579b957bb39d8db508a815852d9081660c35579d7abdd2a7be9bb39f78282b46f00fcb             1074 main/binary-amd64/Packages.gz
+ 6fdc61bfec1c1a6817400c3aed89e337783390388b1e93acac9898800cbeb0cff2297a6689043e7e8ffbdcf33e7116c51e2403463c0fe75686289c8228c2bbd6              175 Release
+ 46495c77a154052d3542a18de470de18a1ed1441f04648d175cd710eb12fea99cd7d99cef8f8213ead0e74b9408816fe998231787494beda84824f94d85aece4             2685 main/binary-amd64/Packages
+ 033074534af7201d8a021f1473fb057f6db7db9824dd730a308bb81fe0b373927e716758ad5c2e02af7fcef11d59b00af9d2d4692f267255f1acb59ad23148a9             1080 main/binary-amd64/Packages.gz
