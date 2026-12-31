@@ -64,13 +64,15 @@ vokoscreen-ng
 papirus-icon-theme
 
 # --- Screen lock ---
-# i3lock draws the branded AuraOS lock image; xss-lock is the tiny daemon that
-# watches logind and runs i3lock when the session is locked or the machine
-# suspends (lid close). Together they replace xscreensaver, whose unlock dialog
-# is the one that showed "xscreensaver 2024, v6.09". xscreensaver is dropped
-# from the installed system by the Calamares packages module.
-i3lock
-xss-lock
+# light-locker is the session locker. It autostarts with the session, locks on
+# suspend/lid close (logind/systemd) and, when the session is locked, hands over
+# to the LightDM greeter for unlocking - the same branded AuraOS login shown on
+# logout, so there is one single, consistent unlock UI. It replaces the old
+# i3lock + xss-lock pair: i3lock drew no login fields (only its abstract unlock
+# ring) and LXQt's default lock action ("xdg-screensaver lock") does not know
+# i3lock, so "lock screen" silently did nothing. xscreensaver, whose unlock
+# dialog showed "xscreensaver 2024, v6.09", is purged at build time (build.sh).
+light-locker
 
 # --- Backup (Time Machine style) ---
 # Back In Time: per-file snapshots (Apple Time Machine style, Qt front-end).

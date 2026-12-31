@@ -208,10 +208,10 @@ chroot "${BUILD_DIR}/rootfs" /bin/bash -c "
 
     # Remove xscreensaver. It is only a *Recommends* of the lxqt metapackage,
     # so purging it is clean (nothing Depends on it, the metapackage is not
-    # cascaded away). AuraOS ships its own branded locker instead - i3lock
-    # drawn by xss-lock, see the overlay autostart - and dropping the
-    # xscreensaver engine also removes the \"xscreensaver 2024, v6.09\" unlock
-    # dialog that was showing on the lock screen.
+    # cascaded away). AuraOS's locker is light-locker (see base.list): it locks
+    # through the branded LightDM greeter on both manual lock and suspend/resume,
+    # so the \"xscreensaver 2024, v6.09\" unlock dialog that used to appear on the
+    # lock screen can no longer show up.
     apt-get purge -y 'xscreensaver*' || true
 
     apt-get clean

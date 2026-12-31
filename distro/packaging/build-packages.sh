@@ -31,7 +31,9 @@ VERSION="$(cat "${DISTRO_DIR}/VERSION")"
 # The keyring is the same idea (a signing-key rotation must arrive even when the
 # release number has not changed), so it keeps its own counter.
 BRANDING_VERSION="1.1"
-DESKTOP_VERSION="1.0"
+# 1.1: the screen locker dependency is now light-locker (the old i3lock +
+# xss-lock pair drew no login fields), so an upgraded system pulls it in.
+DESKTOP_VERSION="1.1"
 # 1.1: the auraos-system package now also carries the base-system configuration
 # overlay applied on upgrade (LightDM login, identity, Plymouth).
 # 1.2: it no longer restyles GRUB. A graphical boot-menu theme (background
@@ -40,7 +42,11 @@ DESKTOP_VERSION="1.0"
 # had installed and leaves the plain text menu.
 # 1.3: the overlay now also replaces the menu entry "About LXQt" with the
 # AuraOS About dialog, so the AuraOS credits/technical info win over LXQt's.
-SYSTEM_VERSION="1.3"
+# 1.4: the overlay carries the corrected screen lock (LXQt's lock command now
+# points at light-locker, which locks through the branded LightDM greeter on
+# both manual lock and suspend/resume) and the Fancy Menu footer button opens
+# the AuraOS About dialog with the AuraOS logo instead of "About LXQt".
+SYSTEM_VERSION="1.4"
 UPDATER_VERSION="1.0"
 KEYRING_VERSION="1.1"
 ARCH="amd64"
@@ -143,11 +149,17 @@ chmod 0755 "${PKG}/usr/bin/auraos-about"
 finish_pkg
 
 # ---------------------------------------------------------------------------
-# auraos-desktop : session integration (screen locker autostart, HiDPI hook)
+# auraos-desktop : session integration (screen locker dependency, HiDPI hook)
+#
+# The screen locker is light-locker's own autostart (shipped by the light-locker
+# package), so this package no longer carries an autostart of its own. It only
+# Depends on the locker, which is what pulls light-locker onto an *installed*
+# system when this package is upgraded: base.list is read only while building
+# the ISO, so it alone cannot deliver the locker to an existing install.
 # ---------------------------------------------------------------------------
 new_pkg "auraos-desktop" \
-    "AuraOS desktop session integration (branded screen lock, HiDPI)" \
-    "xss-lock, i3lock" \
+    "AuraOS desktop session integration (screen locker dependency, HiDPI)" \
+    "light-locker" \
     "${DESKTOP_VERSION}"
 install_root
 finish_pkg

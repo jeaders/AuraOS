@@ -1,0 +1,17 @@
+#!/bin/sh
+# AuraOS - "lxqt-about" redirect.
+#
+# The LXQt Fancy Menu footer button runs the "lxqt-about" program directly (see
+# plugin-fancymenu: runCommandHelper("lxqt-about")) and shows the "lxqt-about"
+# theme icon. AuraOS replaces both so that footer carries the AuraOS identity:
+# this wrapper is installed over /usr/bin/lxqt-about and opens the AuraOS
+# "Informazioni su AuraOS" dialog instead, while an AuraOS-logo icon is
+# installed over the lxqt-about theme icon. Both reach an installed system
+# through the auraos-system configuration overlay (see auraos-config-apply).
+#
+# The dialog ships in the auraos-branding package (/usr/bin/auraos-about). If it
+# is ever missing, exit quietly instead of leaving a dead footer button.
+if [ -x /usr/bin/auraos-about ]; then
+    exec /usr/bin/auraos-about "$@"
+fi
+exit 0
