@@ -1,15 +1,21 @@
 # AuraOS - Release Notes
 
-## Version 1.1 - "Steady Boot"
+## Version 1.2 - "Unified Lock"
 
 **AuraOS** è una distribuzione Linux leggera e moderna basata su **Debian 13 "trixie" (64-bit)** con desktop **LXQt**. È pensata per ridare vita a computer non più supportati dai sistemi operativi moderni: vecchi PC a 64-bit, macchine a bassa RAM e Mac con EFI Apple.
 
-### Novità in questa versione (1.1)
+### Novità in questa versione (1.2)
+
+- **Schermata di blocco unificata**: AuraOS usa **light-locker**. Bloccare lo schermo (menu "Esci", tasto di blocco, sospensione o chiusura del coperchio) porta alle **schermate di accesso di LightDM** brandizzate AuraOS — le stesse di "chiudi sessione" — invece del vecchio `i3lock`, che non mostrava campi di login. Risolve sia il blocco manuale che non si avviava, sia il ritorno dalla sospensione senza interfaccia di accesso.
+- **Footer del menu applicazioni brandizzato**: il pulsante in basso apre il **dialogo "Informazioni su AuraOS"** con il **logo AuraOS**, al posto del credito "About LXQt".
+- Il sistema si identifica come **AuraOS 1.2** (`/etc/os-release`, `/etc/issue`, Calamares).
+- Pacchetti: `auraos-desktop 1.1` (dipende da `light-locker`) e `auraos-system 1.5`, aggiornabili su un sistema già installato con `apt upgrade`.
+
+### Versione precedente — 1.1 "Steady Boot"
 
 - **Menu di avvio GRUB in testo semplice, ovunque**: rimosso il tema grafico sia dalla ISO live sia dal sistema installato. Sui Mac con EFI 1.10 privi di GOP (MacBook late 2008) il menu grafico poteva far riavviare GRUB verso il firmware.
 - Corretto di conseguenza un **boot loop su MacBook late 2008** introdotto dall'aggiornamento `auraos-system`.
-- Il sistema si identifica come **AuraOS 1.1** (`/etc/os-release`).
-- `auraos-system` ora **non spedisce più** il tema GRUB e rimuove eventuali residui presenti al momento dell'aggiornamento.
+- `auraos-system` non spedisce più il tema GRUB e rimuove eventuali residui presenti al momento dell'aggiornamento.
 
 ### Caratteristiche principali
 
@@ -30,7 +36,7 @@
 **Identità visiva (branding)**
 - **Logo e sfondo** AuraOS (gradiente blu → viola) su desktop, login e installer
 - **GRUB, LightDM, Calamares e Plymouth** personalizzati con il brand AuraOS
-- **`/etc/os-release`** identifica il sistema come *AuraOS 1.1*
+- **`/etc/os-release`** identifica il sistema come *AuraOS 1.2*
 
 **Software preinstallato**
 - **Desktop:** LXQt (QTerminal, PCManFM-Qt, FeatherPad, Screengrab, qps)
@@ -73,7 +79,7 @@
 1. Scarica l'ISO da GitHub Releases e verifica il checksum SHA256.
 2. Scrivi l'ISO su una USB:
    ```bash
-   sudo dd if=AuraOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress && sync
+   sudo dd if=AuraOS-1.2-amd64.iso of=/dev/sdX bs=4M status=progress && sync
    ```
 3. Avvia dal supporto (su Mac tieni premuto `Option`/⌥), scegli **AuraOS** nel menu GRUB.
 4. Sulla scrivania live avvia **"Installa AuraOS"** (Calamares) e segui la procedura.

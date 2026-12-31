@@ -49,12 +49,12 @@ La prima volta è necessario preparare la **chiave di firma** e il **repository 
   ```bash
   cd distro && sudo ./build.sh
   ```
-- [ ] ISO generata: `distro/AuraOS-1.1-amd64.iso`
+- [ ] ISO generata: `distro/AuraOS-1.2-amd64.iso`
 - [ ] Test di avvio dell'ISO in macchina virtuale (BIOS e UEFI)
 - [ ] Test di avvio su hardware reale (PC datato, MacBook late 2008)
 - [ ] Calcolo del checksum (già fatto da `build.sh`):
   ```bash
-  sha256sum distro/AuraOS-1.1-amd64.iso > distro/AuraOS-1.1-amd64.iso.sha256
+  sha256sum distro/AuraOS-1.2-amd64.iso > distro/AuraOS-1.2-amd64.iso.sha256
   ```
 
 ## Creazione della Release
@@ -63,23 +63,23 @@ La pubblicazione è **automatica**: un tag `v*` fa partire la CI che ricostruisc
 l'ISO, la firma, la verifica, pubblica il repository APT su GitHub Pages e crea
 la GitHub Release con ISO + checksum + firma + note.
 
-- [ ] Creare e pushare un tag (es. `v1.1`):
+- [ ] Creare e pushare un tag (es. `v1.2`):
   ```bash
-  make release TAG=v1.1
+  make release TAG=v1.2
   # oppure a mano:
-  git tag -a v1.1 -m "AuraOS 1.1 (amd64)"
-  git push origin v1.1
+  git tag -a v1.2 -m "AuraOS 1.2 (amd64)"
+  git push origin v1.2
   ```
 - [ ] Atteso il job **`release`** in Actions (dopo `validate` → `build-iso`; il
   job `apt-repo` pubblica i pacchetti su GitHub Pages)
 - [ ] Verificato che la Release contenga:
-  - [ ] `AuraOS-1.1-amd64.iso`
-  - [ ] `AuraOS-1.1-amd64.iso.sha256`
-  - [ ] `AuraOS-1.1-amd64.iso.asc` (firma GPG, se i secret sono configurati)
+  - [ ] `AuraOS-1.2-amd64.iso`
+  - [ ] `AuraOS-1.2-amd64.iso.sha256`
+  - [ ] `AuraOS-1.2-amd64.iso.asc` (firma GPG, se i secret sono configurati)
 - [ ] Verificato che `https://jeaders.github.io/AuraOS/apt/dists/trixie/InRelease` sia raggiungibile
 - [ ] Le note della Release derivano da [`RELEASE_NOTES.md`](../RELEASE_NOTES.md)
 
-> Se serve pubblicare a mano: scarica l'artifact `AuraOS-1.1-amd64` dall'ultima
+> Se serve pubblicare a mano: scarica l'artifact `AuraOS-1.2-amd64` dall'ultima
 > run verde e allega ISO + `.sha256` (+ `.asc`) a una Release collegata al tag.
 
 ## Metadati del repository

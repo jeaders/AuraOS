@@ -46,7 +46,10 @@ DESKTOP_VERSION="1.1"
 # points at light-locker, which locks through the branded LightDM greeter on
 # both manual lock and suspend/resume) and the Fancy Menu footer button opens
 # the AuraOS About dialog with the AuraOS logo instead of "About LXQt".
-SYSTEM_VERSION="1.4"
+# 1.5: the overlay's system identity is bumped to AuraOS 1.2 (os-release, issue,
+# Calamares branding) for the v1.2 release, so an installed system reports the
+# same version as the new ISO.
+SYSTEM_VERSION="1.5"
 UPDATER_VERSION="1.0"
 KEYRING_VERSION="1.1"
 ARCH="amd64"

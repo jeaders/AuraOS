@@ -2,7 +2,7 @@
 # AuraOS - write the live ISO to a USB stick (macOS / Linux)
 #
 # Usage:
-#   tools/write-usb.sh <AuraOS-1.1-amd64.iso> <device>
+#   tools/write-usb.sh <AuraOS-1.2-amd64.iso> <device>
 #
 #   macOS : device looks like /dev/diskN              (e.g. /dev/disk2)
 #   Linux : device looks like /dev/sdX or /dev/nvme0n1 (e.g. /dev/sdb)

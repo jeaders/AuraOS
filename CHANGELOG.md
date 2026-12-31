@@ -5,6 +5,34 @@ All notable changes to AuraOS will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2] - "Unified Lock"
+
+### Changed
+- The screen locker is now **light-locker**. Locking (leave menu, lock key,
+  suspend, lid close) hands over to the branded **LightDM greeter** for
+  unlocking - the same login shown on logout - instead of `i3lock`, which drew
+  no login fields. `lock_command=light-locker-command -l` is set in both
+  `session.conf` and `lxqt.conf`.
+- The Fancy Menu footer button now carries the **AuraOS** identity: a
+  `/usr/bin/lxqt-about` wrapper opens the AuraOS About dialog and the
+  `lxqt-about` theme icon is replaced with the AuraOS logo.
+- The system identifies itself as *AuraOS 1.2* (`/etc/os-release`, `/etc/issue`,
+  Calamares branding).
+
+### Removed
+- The custom `auraos-screensaver` autostart (`xss-lock -- i3lock ...`) and the
+  `i3lock` / `xss-lock` packages.
+
+### Fixed
+- **"Lock screen" did nothing**: LXQt's default `xdg-screensaver lock` does not
+  know `i3lock`, so the action was silently ignored.
+- **Resume from suspend showed no login**: `xss-lock` ran `i3lock`, whose
+  abstract unlock ring has no fields to type into.
+
+### Packages
+- `auraos-desktop 1.1` (Depends: light-locker)
+- `auraos-system 1.5` (identity bumped to AuraOS 1.2)
+
 ## [1.1] - "Steady Boot"
 
 ### Changed
