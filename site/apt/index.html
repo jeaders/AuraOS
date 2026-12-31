@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository pacchetti AuraOS</title>
+<meta name="description" content="Repository APT ufficiale di AuraOS: aggiornamenti dei componenti AuraOS e patch di sicurezza Debian, firmati GPG e serviti da GitHub Pages.">
+<meta name="theme-color" content="#0b0b14">
+<link rel="icon" href="https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/branding/logo.png">
+<style>
+  :root{
+    --bg:#0b0b14;
+    --bg-soft:#12121f;
+    --card:#161627;
+    --border:#26263c;
+    --fg:#eceaf6;
+    --muted:#a4a1bd;
+    --accent:#246dfd;
+    --accent-2:#8031fc;
+    --radius:16px;
+    --maxw:960px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  .glow{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 15% 0%, rgba(36,109,253,.22), transparent 60%),
+      radial-gradient(55% 40% at 85% 5%, rgba(128,49,252,.20), transparent 60%);
+  }
+
+  header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);
+    background:rgba(11,11,20,.72);border-bottom:1px solid var(--border)}
+  .nav{display:flex;align-items:center;gap:14px;height:66px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px;font-size:1.15rem}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  .brand span b{background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  nav{margin-left:auto;display:flex;gap:26px;font-size:.94rem}
+  nav a{color:var(--muted);transition:color .2s ease}
+  nav a:hover{color:var(--fg)}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:11px 20px;border-radius:11px;font-weight:600;font-size:.95rem;
+    border:1px solid transparent;transition:transform .16s ease,box-shadow .2s ease,background .2s ease;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;
+    box-shadow:0 10px 30px -12px rgba(90,70,255,.85)}
+
+  .hero{padding:76px 0 40px}
+  .pill{display:inline-block;padding:6px 14px;border:1px solid var(--border);border-radius:999px;
+    font-size:.82rem;color:var(--muted);background:rgba(255,255,255,.02);margin-bottom:22px}
+  .hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+  .hero h1 b{background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{max-width:640px;margin:0;color:var(--muted);font-size:clamp(1rem,2.2vw,1.16rem)}
+
+  section{padding:36px 0}
+  .kicker{color:var(--accent-2);font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    font-size:.76rem;margin-bottom:10px}
+  h2{font-size:clamp(1.35rem,3.4vw,1.9rem);margin:0 0 12px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:640px;margin:0 0 22px}
+
+  pre{background:#0d0d18;border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+    overflow:auto;font-size:.86rem;line-height:1.55;margin:0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  pre code{color:#d7d5ec}
+  .note{color:var(--muted);font-size:.86rem;margin-top:12px}
+
+  footer{border-top:1px solid var(--border);padding:34px 0;color:var(--muted);font-size:.9rem;margin-top:24px}
+  .foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:var(--fg)}
+
+  @media (max-width:760px){
+    nav{display:none}
+    .hero{padding:56px 0 28px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="../">
+      <img src="https://raw.githubusercontent.com/jeaders/AuraOS/main/distro/branding/logo.png" alt="Logo AuraOS">
+      <span><b>Aura</b>OS</span>
+    </a>
+    <nav>
+      <a href="../">Sito</a>
+      <a href="https://github.com/jeaders/AuraOS/releases">Release</a>
+      <a href="https://github.com/jeaders/AuraOS/blob/main/docs/installation.md">Guida</a>
+    </nav>
+    <a class="btn btn-primary" href="../">Torna al sito</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <span class="pill">APT · trixie · main · amd64</span>
+    <h1>Repository pacchetti <b>AuraOS</b></h1>
+    <p class="lead">
+      Questa è la directory del repository APT ufficiale di AuraOS, servita da GitHub Pages
+      e firmata con la chiave di firma AuraOS. Da qui arrivano gli aggiornamenti dei
+      componenti <code>auraos-*</code> e le patch di sicurezza Debian.
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="kicker">Sistemi AuraOS</div>
+    <h2>Aggiorna una installazione esistente</h2>
+    <p class="sub">
+      Su un sistema AuraOS il repository è già configurato e la chiave pubblica è installata
+      in <code>/usr/share/keyrings/auraos-archive-keyring.gpg</code>: basta aggiornare.
+    </p>
+    <pre><code>sudo apt update && sudo apt upgrade
+
+# oppure, graficamente: menu → Sistema → "Aggiornamenti AuraOS"</code></pre>
+    <p class="note">
+      Un errore <code>NO_PUBKEY</code> o <em>not signed</em> durante <code>apt update</code> è un
+      campanello d'allarme: verifica la chiave prima di procedere.
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="kicker">Altri sistemi Debian</div>
+    <h2>Configurazione manuale del repository</h2>
+    <p class="sub">
+      La chiave pubblica è fornita dal pacchetto <code>auraos-archive-keyring</code>. Una volta
+      installata la chiave, aggiungi la sorgente:
+    </p>
+    <pre><code>deb [signed-by=/usr/share/keyrings/auraos-archive-keyring.gpg] https://jeaders.github.io/AuraOS/apt trixie main</code></pre>
+    <p class="note">
+      Il repository è pensato per AuraOS; su una Debian standard installerà solo i componenti
+      AuraOS, non l'intero ambiente desktop.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 AuraOS · Rilasciato sotto licenza MIT</div>
+    <div>
+      <a href="../">Sito</a> ·
+      <a href="https://github.com/jeaders/AuraOS">GitHub</a> ·
+      <a href="https://github.com/jeaders/AuraOS/issues">Issue</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

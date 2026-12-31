@@ -3,7 +3,7 @@
 # AuraOS
 
 ![Status](https://img.shields.io/badge/status-active-success)
-![Version](https://img.shields.io/badge/version-1.0-8031FC)
+![Version](https://img.shields.io/badge/version-1.2-8031FC)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-x86__64-lightgrey)
 ![Base](https://img.shields.io/badge/base-Debian%2013%20trixie-A81D33)
@@ -13,7 +13,7 @@
 
 Si avvia come **live USB** con un desktop completo già pronto all'uso e si installa sul disco in pochi minuti con l'installer grafico **Calamares**. Dopo l'installazione, i componenti AuraOS e le patch di sicurezza Debian arrivano tramite un **repository APT proprietario firmato GPG** e un'app grafica di aggiornamento: non serve mai riscrivere l'ISO per tenere il sistema aggiornato.
 
-> **Sito:** <https://jeaders.github.io/AuraOS/> &nbsp;·&nbsp; **Repository pacchetti:** <https://jeaders.github.io/AuraOS/apt>
+> **Sito:** <https://jeaders.github.io/AuraOS/> &nbsp;·&nbsp; **Repository pacchetti:** <https://jeaders.github.io/AuraOS/apt/>
 
 ## Indice
 
@@ -71,7 +71,7 @@ AuraOS conserva il meglio dell'ecosistema Debian — stabilità, sicurezza, univ
 
 ### Aggiornamenti e repository
 
-- **Repository APT AuraOS firmato GPG** — `https://jeaders.github.io/AuraOS/apt`
+- **Repository APT AuraOS firmato GPG** — `https://jeaders.github.io/AuraOS/apt/`
 - **Sito del progetto** (landing page statica) — `https://jeaders.github.io/AuraOS/`
 - I componenti **`auraos-*`** (branding, desktop, servizi di sistema, updater) si aggiornano con `apt upgrade`, senza reinstallare la ISO
 - **Patch di sicurezza automatiche** di Debian via `unattended-upgrades` (solo sicurezza, nessun riavvio automatico)
@@ -224,6 +224,7 @@ AuraOS/
 │   │                             #   updater, archive-keyring)
 │   └── scripts/                  # live.sh, post-install.sh
 ├── tools/                        # write-usb.sh, build-apt-repo.sh, auraos-gpg-setup.sh, qemu-smoke.sh
+├── site/                         # Landing page e pagina del repository (GitHub Pages)
 ├── docs/                         # Documentazione (installazione, build, troubleshooting…)
 ├── .github/workflows/ci.yml      # CI: validazione, build ISO, firma e pubblicazione del repo APT
 ├── Makefile                      # Automazione (build, packages, apt-repo, release, validate)
@@ -251,5 +252,10 @@ Rilasciato sotto licenza **MIT** — vedi [`LICENSE`](LICENSE).
 
 ## Autore
 
-**Alex Mirici** — © 2026 AuraOS
-Sito: <https://alexmirici.netlify.app>
+**Alex Mirici** — *Web Developer*, ideatore e sviluppatore di AuraOS.
+
+- **Sito di AuraOS:** <https://jeaders.github.io/AuraOS/>
+- **Portfolio:** <https://alexmirici.netlify.app>
+- **GitHub:** <https://github.com/jeaders>
+
+© 2026 Alex Mirici · AuraOS è rilasciato sotto licenza [MIT](LICENSE).
