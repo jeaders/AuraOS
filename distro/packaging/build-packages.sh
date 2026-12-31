@@ -30,7 +30,7 @@ VERSION="$(cat "${DISTRO_DIR}/VERSION")"
 #
 # The keyring is the same idea (a signing-key rotation must arrive even when the
 # release number has not changed), so it keeps its own counter.
-BRANDING_VERSION="1.0"
+BRANDING_VERSION="1.1"
 DESKTOP_VERSION="1.0"
 # 1.1: the auraos-system package now also carries the base-system configuration
 # overlay applied on upgrade (LightDM login, identity, Plymouth).
@@ -38,7 +38,9 @@ DESKTOP_VERSION="1.0"
 # pixmap + large font) crashes GRUB on Apple EFI 1.10 machines without GOP and
 # resets the Mac back to the firmware, so the package now removes any theme it
 # had installed and leaves the plain text menu.
-SYSTEM_VERSION="1.2"
+# 1.3: the overlay now also replaces the menu entry "About LXQt" with the
+# AuraOS About dialog, so the AuraOS credits/technical info win over LXQt's.
+SYSTEM_VERSION="1.3"
 UPDATER_VERSION="1.0"
 KEYRING_VERSION="1.1"
 ARCH="amd64"
@@ -119,10 +121,15 @@ echo "=== Building AuraOS packages (version ${VERSION}) ==="
 
 # ---------------------------------------------------------------------------
 # auraos-branding : logo, wallpaper, lock screen, plymouth, desktop themes
+#                   and the "Informazioni su AuraOS" (About) dialog.
+#
+# The About dialog (auraos-about) ships here because it is part of the AuraOS
+# identity. It needs PyQt6, so the package now depends on python3-pyqt6 (the
+# same dependency auraos-updater already uses).
 # ---------------------------------------------------------------------------
 new_pkg "auraos-branding" \
-    "AuraOS branding: logo, wallpaper, lock screen and desktop themes" \
-    "" \
+    "AuraOS branding: logo, wallpaper, desktop themes and About dialog" \
+    "python3-pyqt6" \
     "${BRANDING_VERSION}"
 install_file "${BRAND}/logo.png"      usr/share/auraos/branding/logo.png
 install_file "${BRAND}/wallpaper.png" usr/share/auraos/branding/wallpaper.png
@@ -131,6 +138,8 @@ install_file "${BRAND}/logo.png"      usr/share/icons/hicolor/256x256/apps/aurao
 install_file "${BRAND}/logo.svg"      usr/share/icons/hicolor/scalable/apps/auraos.svg
 install_file "${BRAND}/plymouth/logo.png" usr/share/plymouth/themes/auraos/logo.png
 install_root
+# The About dialog must be executable: the menu entry runs it directly.
+chmod 0755 "${PKG}/usr/bin/auraos-about"
 finish_pkg
 
 # ---------------------------------------------------------------------------

@@ -34,6 +34,8 @@ jobs:
         # ast.parse only checks syntax; py_compile would drop a __pycache__ into
         # the source tree, which build-packages.sh would then package.
         run: python3 -c "import ast; ast.parse(open('distro/packaging/auraos-updater/root/usr/bin/auraos-updater').read())"
+      - name: Python syntax (AuraOS About dialog)
+        run: python3 -c "import ast; ast.parse(open('distro/packaging/auraos-branding/root/usr/bin/auraos-about').read())"
 
       # --- Base image / installer -------------------------------------------
       - run: test -d distro/debian/etc && echo "debian etc OK"
@@ -51,6 +53,8 @@ jobs:
       - run: test -f distro/branding/logo.png && echo "branding logo OK"
       - run: test -f distro/branding/wallpaper.png && echo "branding wallpaper OK"
       - run: test -f distro/branding/lock.png && echo "lock screen image OK"
+      - run: test -f distro/packaging/auraos-branding/root/usr/bin/auraos-about && echo "About dialog (packaged) OK"
+      - run: test -f distro/branding/overlay/usr/share/applications/lxqt-about.desktop && echo "About menu override OK"
       - run: test -f distro/branding/overlay/usr/lib/os-release && echo "os-release OK"
       - run: test -f distro/branding/overlay/etc/calamares/branding/debian/branding.desc && echo "calamares branding OK"
       - run: test -f distro/branding/overlay/etc/calamares/modules/partition.conf && echo "calamares partition.conf OK"

@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""AuraOS - "Informazioni su AuraOS" (About) dialog.
+
+Replaces the stock LXQt "About LXQt" window with AuraOS's own credits: it keeps
+the exact same menu position (the menu entry keeps the LXQt stock Categories and
+OnlyShowIn, see the desktop file) and the same two-tab layout, but shows the
+AuraOS identity, a short professional description, information about the author
+and a "Info tecniche" tab with the system details.
+
+Written with Qt6 (PyQt6) to match the AuraOS look used by the updater
+(/usr/bin/auraos-updater): same dark palette, same gradient accents.
+"""
+
+import os
+import platform
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt, QT_VERSION_STR
+from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPlainTextEdit,
+    QScrollArea,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+# Paths. Kept as module constants so they are easy to point elsewhere (e.g. for
+# a preview render) and so the live system and the repo agree on one source.
+BRANDING_DIR = "/usr/share/auraos/branding"
+LOGO = os.path.join(BRANDING_DIR, "logo.png")
+OS_RELEASE_PATH = "/etc/os-release"
+SHARE_DIR = "/usr/share/auraos"
+
+AUTHORS = "Alex Mirici"
+GITHUB = "https://github.com/jeaders"
+REPO = "https://github.com/jeaders/AuraOS"
+WEBSITE = "https://alexmirici.netlify.app"
+
+ACCENT = "#246DFD"
+ACCENT2 = "#8031FC"
+BG = "#0B0B1A"
+BG_CARD = "#161636"
+FG = "#F5F6FF"
+FG_DIM = "#9C9EBE"
+
+DESCRIPTION = (
+    "AuraOS è una distribuzione GNU/Linux indipendente basata su Debian 13 "
+    "«trixie», progettata per ridare vita a computer datati e MacBook Intel. "
+    "Unisce la leggerezza del desktop LXQt alla solidità del software Debian e "
+    "offre un'identità visiva proprietaria, aggiornamenti di sistema gestiti in "
+    "modo sicuro e un'attenzione costante alla reattività e ai dettagli: "
+    "un'esperienza essenziale, elegante e veloce."
+)
+
+ABOUT_ME = (
+    f"{AUTHORS} — Web Developer. Ideatore e sviluppatore di AuraOS. Realizzo "
+    "interfacce web curate e distribuzioni Linux su misura, con particolare "
+    "attenzione al design, alla fluidità e alla qualità del dettaglio."
+)
+
+STYLE = f"""
+QWidget {{ background: {BG}; color: {FG}; font-size: 14px; }}
+QLabel {{ background: transparent; }}
+QLabel#title {{ font-size: 26px; font-weight: 700; color: {FG}; }}
+QLabel#subtitle {{ font-size: 13px; color: {FG_DIM}; }}
+QLabel#h1 {{ font-size: 18px; font-weight: 700; color: {FG}; }}
+QLabel#h2 {{ font-size: 13px; font-weight: 700; color: {ACCENT}; }}
+QLabel#muted {{ color: {FG_DIM}; }}
+QFrame#card {{ background: {BG_CARD}; border-radius: 12px; }}
+QFrame#rule {{ background: #26264a; max-height: 1px; }}
+QTabWidget::pane {{ border: 1px solid #26264a; border-radius: 10px; background: #0E0E20; top: -1px; }}
+QTabBar::tab {{ background: transparent; color: {FG_DIM}; padding: 8px 18px; margin-right: 4px; border-radius: 8px; }}
+QTabBar::tab:selected {{ background: {BG_CARD}; color: {FG}; font-weight: 600; }}
+QTabBar::tab:hover {{ color: {FG}; }}
+QPlainTextEdit {{
+    background: #0E0E20; color: {FG_DIM}; border: 1px solid #26264a;
+    border-radius: 8px; font-family: monospace; font-size: 12px;
+}}
+QScrollArea {{ background: transparent; border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: #2a2a4a; border-radius: 5px; min-height: 30px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+"""
+
+
+def _os_release() -> dict:
+    data: dict[str, str] = {}
+    try:
+        with open(OS_RELEASE_PATH, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if "=" in line and not line.startswith("#"):
+                    key, _, value = line.partition("=")
+                    data[key.strip()] = value.strip().strip('"')
+    except OSError:
+        pass
+    return data
+
+
+def os_pretty_name() -> str:
+    return _os_release().get("PRETTY_NAME", "AuraOS")
+
+
+def os_version() -> str:
+    rel = _os_release()
+    return rel.get("VERSION_ID") or rel.get("VERSION") or ""
+
+
+def _link(text: str, url: str, color: str = ACCENT) -> str:
+    return f'<a href="{url}" style="color:{color}; text-decoration:none;">{text}</a>'
+
+
+def technical_info() -> list[tuple[str, str]]:
+    """Ordered (label, value) pairs shown in the "Info tecniche" tab."""
+    rel = _os_release()
+    name = rel.get("NAME", "AuraOS")
+    version = os_version()
+    codename = rel.get("DEBIAN_CODENAME") or rel.get("VERSION_CODENAME") or ""
+    base = f"Debian GNU/Linux 13 «{codename}»" if codename else "Debian GNU/Linux"
+    return [
+        ("Sistema", f"{os_pretty_name()} ({codename})" if codename else name),
+        ("Versione AuraOS", version),
+        ("Distribuzione base", base),
+        ("Kernel", platform.release()),
+        ("Architettura", platform.machine()),
+        ("Ambiente desktop", "LXQt (Qt6)"),
+        ("Window manager", "xfwm4"),
+        ("Versione Qt", QT_VERSION_STR),
+        ("Versione Python", platform.python_version()),
+        ("Directory AuraOS", SHARE_DIR),
+        ("Repository", REPO),
+    ]
+
+
+def components_info() -> str:
+    """Version of every installed auraos-* package (build/upgrade reference)."""
+    try:
+        out = subprocess.run(
+            ["dpkg-query", "-W", "-f", "${Package} ${Version}\n", "auraos-*"],
+            capture_output=True, text=True, timeout=5, check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "Componenti AuraOS non disponibili."
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    return "\n".join(lines) if lines else "Nessun componente AuraOS installato."
+
+
+def _rule() -> QFrame:
+    rule = QFrame()
+    rule.setObjectName("rule")
+    rule.setFrameShape(QFrame.Shape.HLine)
+    rule.setFixedHeight(1)
+    return rule
+
+
+def _label(text: str, base: str = "muted", wrap: bool = True) -> QLabel:
+    lab = QLabel(text)
+    lab.setObjectName(base)
+    lab.setWordWrap(wrap)
+    lab.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+    lab.setOpenExternalLinks(True)
+    return lab
+
+
+class About(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Informazioni su AuraOS")
+        self.resize(680, 700)
+        self._build_ui()
+
+    # -- UI -----------------------------------------------------------------
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(22, 22, 22, 22)
+        root.setSpacing(16)
+
+        root.addLayout(self._header())
+
+        tabs = QTabWidget()
+        tabs.addTab(self._about_tab(), "Informazioni")
+        tabs.addTab(self._technical_tab(), "Info tecniche")
+        root.addWidget(tabs, 1)
+
+    def _header(self) -> QHBoxLayout:
+        header = QHBoxLayout()
+        header.setSpacing(14)
+        if os.path.exists(LOGO):
+            pic = QLabel()
+            pic.setPixmap(QPixmap(LOGO).scaled(
+                56, 56, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+            header.addWidget(pic)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        title = QLabel("AuraOS")
+        title.setObjectName("title")
+        subtitle = QLabel(f"Versione {os_version()}  ·  {platform.machine()}")
+        subtitle.setObjectName("subtitle")
+        titles.addWidget(title)
+        titles.addWidget(subtitle)
+        header.addLayout(titles)
+        header.addStretch(1)
+        return header
+
+    def _scroll(self, inner: QWidget) -> QScrollArea:
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(inner)
+        return area
+
+    def _about_tab(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(18, 18, 18, 18)
+        lay.setSpacing(14)
+
+        # Credits: AuraOS + version, followed by the professional description.
+        credits = QLabel(f"Crediti AuraOS — Versione {os_version()}")
+        credits.setObjectName("h2")
+        lay.addWidget(credits)
+
+        lay.addWidget(_label(DESCRIPTION, "muted"))
+
+        lay.addWidget(_rule())
+
+        # About the author.
+        me = QLabel("Su di me")
+        me.setObjectName("h1")
+        lay.addWidget(me)
+        lay.addWidget(_label(ABOUT_ME, "muted"))
+
+        links = QLabel(
+            f"{_link('Repository AuraOS', REPO)}&nbsp;&nbsp;·&nbsp;&nbsp;"
+            f"{_link('GitHub', GITHUB)}&nbsp;&nbsp;·&nbsp;&nbsp;"
+            f"{_link('alexmirici.netlify.app', WEBSITE)}"
+        )
+        links.setObjectName("muted")
+        links.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        links.setOpenExternalLinks(True)
+        lay.addWidget(links)
+
+        lay.addStretch(1)
+
+        copyright_ = QLabel(
+            _link("Copyright 2027 Alex Mirici, Web Developer", WEBSITE, FG_DIM))
+        copyright_.setObjectName("muted")
+        copyright_.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        copyright_.setOpenExternalLinks(True)
+        lay.addWidget(copyright_)
+
+        return self._scroll(page)
+
+    def _technical_tab(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(18, 18, 18, 18)
+        lay.setSpacing(14)
+
+        card = QFrame()
+        card.setObjectName("card")
+        grid = QGridLayout(card)
+        grid.setContentsMargins(18, 18, 18, 18)
+        grid.setHorizontalSpacing(18)
+        grid.setVerticalSpacing(8)
+        for row, (key, value) in enumerate(technical_info()):
+            k = QLabel(key)
+            k.setObjectName("muted")
+            v = QLabel(self._format_value(key, value))
+            v.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+            v.setOpenExternalLinks(True)
+            v.setWordWrap(True)
+            grid.addWidget(k, row, 0, Qt.AlignmentFlag.AlignTop)
+            grid.addWidget(v, row, 1)
+        grid.setColumnStretch(1, 1)
+        lay.addWidget(card)
+
+        heading = QLabel("Componenti AuraOS installati")
+        heading.setObjectName("h2")
+        lay.addWidget(heading)
+
+        comps = QPlainTextEdit()
+        comps.setReadOnly(True)
+        comps.setPlainText(components_info())
+        comps.setFixedHeight(104)
+        lay.addWidget(comps)
+
+        lay.addStretch(1)
+        return self._scroll(page)
+
+    @staticmethod
+    def _format_value(key: str, value: str) -> str:
+        if key == "Repository":
+            return _link(value, value)
+        return value
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName("auraos-about")
+    app.setApplicationDisplayName("Informazioni su AuraOS")
+    app.setStyleSheet(STYLE)
+    if os.path.exists(LOGO):
+        app.setWindowIcon(QIcon(LOGO))
+    win = About()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Informazioni su AuraOS
+Name[it]=Informazioni su AuraOS
+GenericName=Informazioni sul sistema
+Comment=Informazioni su AuraOS, sul sistema e sul progetto
+Exec=auraos-about
+Icon=auraos
+Terminal=false
+Categories=System;Documentation;
+OnlyShowIn=LXQt;
+Keywords=auraos;informazioni;about;about auraos;sistema;
+StartupNotify=true
