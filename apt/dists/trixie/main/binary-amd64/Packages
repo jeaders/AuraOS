@@ -5,9 +5,9 @@ Maintainer: AuraOS Project <auraos@github.com>
 Depends: gnupg
 Filename: pool/main/a/auraos-archive-keyring/auraos-archive-keyring_1.1_amd64.deb
 Size: 2682
-MD5sum: 54d33bb5c03f808be085ce38eb4e67bc
-SHA1: 6bf1f82438e133247e79433ee12b44eef95d02ce
-SHA256: f83e1d12025d95eed7d62ff1f0345d4f67e31a06bcc1100ba01f8098707691d0
+MD5sum: 06c4d3d0027acf7451f70d647ae73fac
+SHA1: 142ca1cf05e8fe6bbfd1564c836f4b75b67c76b2
+SHA256: c5a9b936faaeb997e5a1dad9d3d9574635344a45b8a02b417160472087519754
 Section: misc
 Priority: optional
 Homepage: https://github.com/jeaders/AuraOS
@@ -19,10 +19,10 @@ Architecture: amd64
 Maintainer: AuraOS Project <auraos@github.com>
 Depends: python3-pyqt6
 Filename: pool/main/a/auraos-branding/auraos-branding_1.1_amd64.deb
-Size: 652666
-MD5sum: 950aeb3eb60e334652389735c88a37d5
-SHA1: cd9d77e71f7aac51fc4500bbcea0b42f77a58bb0
-SHA256: 9c22c3f64f93fa4f12f770527c04e07a8cfe628ab76b52447621095b99d29c3a
+Size: 652660
+MD5sum: 4fe4bfb039a6ff227923c971ec906ad0
+SHA1: cb2ff45ca819163bfa236ec73f7211c39fffbbcf
+SHA256: 6e2194a364cce85daf25a1b8b565c854d89b15c16fb7044c8532d627824a34a4
 Section: misc
 Priority: optional
 Homepage: https://github.com/jeaders/AuraOS
@@ -34,10 +34,10 @@ Architecture: amd64
 Maintainer: AuraOS Project <auraos@github.com>
 Depends: light-locker
 Filename: pool/main/a/auraos-desktop/auraos-desktop_1.1_amd64.deb
-Size: 1714
-MD5sum: b1381c3fa90d2c40d9ad5eec92b41426
-SHA1: f73dbdcf19d538ca6071a68d5dd3a2ad51c63bc1
-SHA256: 2e72b90e71fd888474872896ec6a382075f425a375b5b8815bb1574a66a36afb
+Size: 1716
+MD5sum: 5a249c4ab0bc841d01333871ad4d1127
+SHA1: 707e414bc1c5e5b388cb5b38083baec001d8d0b6
+SHA256: 175ea1a84df3cf17552b34d12e2fddfefe5691a5c4784919251399b22b702edc
 Section: misc
 Priority: optional
 Homepage: https://github.com/jeaders/AuraOS
@@ -49,10 +49,10 @@ Architecture: amd64
 Maintainer: AuraOS Project <auraos@github.com>
 Depends: isenkram-cli, unattended-upgrades, flatpak
 Filename: pool/main/a/auraos-system/auraos-system_1.5_amd64.deb
-Size: 21840
-MD5sum: 98b760cdf167f27961b58fab000ffc33
-SHA1: b50619fae0ce11cee12bfecc3f5fefb4eb545b21
-SHA256: 16a667ed074791f3f92cbf9503c9f1d09c18b4d47515918a62376176f18e8885
+Size: 21850
+MD5sum: bd15e8973783e64222b6d158f99e7673
+SHA1: 3bfee031c8fe2fb713363ef2601e2d8ed0211af7
+SHA256: 2411617aed25e24ee892ce9b7958f4d22ee11c83a79275830b0be7b30d542bad
 Section: misc
 Priority: optional
 Homepage: https://github.com/jeaders/AuraOS
@@ -64,10 +64,10 @@ Architecture: amd64
 Maintainer: AuraOS Project <auraos@github.com>
 Depends: python3-pyqt6, pkexec, lxqt-policykit, apt
 Filename: pool/main/a/auraos-updater/auraos-updater_1.0_amd64.deb
-Size: 47982
-MD5sum: f3d68fdcda86fcfb018a212269f408bf
-SHA1: fa384023e6c642707eaa87bf9222bf58aff43c6b
-SHA256: 84f4463c4090224d0aac1db9261d127b70ae8a7dc1c042f2e5b46fd3a706c3f7
+Size: 47980
+MD5sum: ddb5fc9794c4eb831f2776a8b969aef6
+SHA1: 9d96690f41da68dcb1d2f01d5022c17368072219
+SHA256: 7c27d0f3d8b4933917aa406c1621588f0474f2cfee20a41223a26bac1313fb66
 Section: misc
 Priority: optional
 Homepage: https://github.com/jeaders/AuraOS
