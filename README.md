@@ -258,4 +258,4 @@ Rilasciato sotto licenza **MIT** — vedi [`LICENSE`](LICENSE).
 - **Portfolio:** <https://alexmirici.netlify.app>
 - **GitHub:** <https://github.com/jeaders>
 
-© 2026 Alex Mirici · AuraOS è rilasciato sotto licenza [MIT](LICENSE).
+© 2027 Alex Mirici · AuraOS è rilasciato sotto licenza [MIT](LICENSE).
